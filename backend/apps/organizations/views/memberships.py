@@ -1,17 +1,20 @@
 """
-Membership ViewSet — CRUD with admin authorization checks.
+Membership ViewSet — CRUD with atomic lifecycle transitions and audit logging.
 """
 
-from rest_framework import viewsets, permissions, status
-from rest_framework.response import Response
-from rest_framework.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import permissions, status, viewsets
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
 
-from apps.audit.utils import log_action, AuditActions
+from apps.audit.utils import AuditActions, log_action
+from apps.evaluations.lifecycle import cancel_member_assignments
+from apps.validation import positive_id
+
+from ..access import EvaluationOrganizationPermission, active_organization
 from ..models import Membership
 from ..serializers import MembershipSerializer
-from ..access import active_organization, EvaluationOrganizationPermission
 
 
 class MembershipViewSet(viewsets.ModelViewSet):
@@ -19,7 +22,8 @@ class MembershipViewSet(viewsets.ModelViewSet):
     queryset = Membership.objects.all()
     serializer_class = MembershipSerializer
     permission_classes = [
-        permissions.IsAuthenticated, EvaluationOrganizationPermission,
+        permissions.IsAuthenticated,
+        EvaluationOrganizationPermission,
     ]
 
     def get_queryset(self):
@@ -29,19 +33,24 @@ class MembershipViewSet(viewsets.ModelViewSet):
         if self.action == 'list':
             is_active_param = self.request.query_params.get('is_active')
             if is_active_param is not None:
-                if is_active_param.lower() in ('true', '1'):
+                lower = is_active_param.lower()
+                if lower in ('true', '1'):
                     queryset = queryset.filter(is_active=True)
-                elif is_active_param.lower() in ('false', '0'):
+                elif lower in ('false', '0'):
                     queryset = queryset.filter(is_active=False)
+                else:
+                    raise ValidationError({
+                        'is_active': 'Must be true or false.',
+                    })
             else:
                 queryset = queryset.filter(is_active=True)
 
         user_id = self.request.query_params.get('user_id')
         unit_id = self.request.query_params.get('unit_id')
         if user_id:
-            queryset = queryset.filter(user_id=user_id)
+            queryset = queryset.filter(user_id=positive_id(user_id, 'user_id'))
         if unit_id:
-            queryset = queryset.filter(unit_id=unit_id)
+            queryset = queryset.filter(unit_id=positive_id(unit_id, 'unit_id'))
         return queryset.select_related(
             'user_id', 'unit_id', 'position_id'
         ).order_by('id')
@@ -53,7 +62,8 @@ class MembershipViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         existing = Membership.objects.select_for_update().filter(
-            user_id=data['user_id'], unit_id=data['unit_id'],
+            user_id=data['user_id'],
+            unit_id=data['unit_id'],
             position_id=data['position_id'],
         ).first()
         if existing:
@@ -69,7 +79,8 @@ class MembershipViewSet(viewsets.ModelViewSet):
         else:
             self.perform_create(serializer)
         return Response(
-            serializer.data, status=status.HTTP_201_CREATED,
+            serializer.data,
+            status=status.HTTP_201_CREATED,
             headers=self.get_success_headers(serializer.data),
         )
 
@@ -90,35 +101,48 @@ class MembershipViewSet(viewsets.ModelViewSet):
             position_id=membership.position_id_id,
         )
 
+    def _cancel_if_no_active_memberships(self, user_id, org_id):
+        still_active = Membership.objects.filter(
+            user_id_id=user_id,
+            unit_id__organization_id_id=org_id,
+            is_active=True,
+        ).exists()
+        if not still_active:
+            cancel_member_assignments([user_id], org_id=org_id)
+
+    @transaction.atomic
     def perform_update(self, serializer):
-        """Set end date on deactivation or clear end date on reactivation"""
+        """Set end date on deactivation or clear end date on reactivation atomically"""
         instance = serializer.instance
         previous_active = instance.is_active
         reactivated = (
-            not previous_active and
-            serializer.validated_data.get('is_active') is True
+            not previous_active
+            and serializer.validated_data.get('is_active') is True
         )
         deactivated = (
-            previous_active and
-            serializer.validated_data.get('is_active') is False
+            previous_active
+            and serializer.validated_data.get('is_active') is False
         )
         changed_fields = sorted(
             name for name, value in serializer.validated_data.items()
             if getattr(instance, name) != value
         )
 
+        save_kwargs = {}
+        today = timezone.now().date()
         if reactivated:
-            serializer.validated_data['date_start'] = timezone.now().date()
-            serializer.validated_data['date_end'] = None
+            save_kwargs['date_start'] = today
+            save_kwargs['date_end'] = None
+        elif deactivated and not instance.date_end:
+            save_kwargs['date_end'] = max(today, instance.date_start)
 
-        updated_instance = serializer.save()
-
-        if deactivated and not updated_instance.date_end:
-            updated_instance.date_end = timezone.now().date()
-            updated_instance.save(update_fields=['date_end'])
+        updated_instance = serializer.save(**save_kwargs)
 
         org_id = updated_instance.unit_id.organization_id_id
         if deactivated:
+            self._cancel_if_no_active_memberships(
+                updated_instance.user_id_id, org_id
+            )
             log_action(
                 self.request.user,
                 AuditActions.MEMBERSHIP_DEACTIVATED,
@@ -153,17 +177,26 @@ class MembershipViewSet(viewsets.ModelViewSet):
                 fields=','.join(changed_fields),
             )
 
+    @transaction.atomic
     def perform_destroy(self, instance):
-        instance.is_active = False
-        instance.date_end = timezone.now().date()
-        instance.save(update_fields=['is_active', 'date_end'])
+        locked = Membership.objects.select_for_update().get(pk=instance.pk)
+        if not locked.is_active:
+            return
+        today = timezone.now().date()
+        locked.is_active = False
+        locked.date_end = max(today, locked.date_start)
+        locked.save(update_fields=['is_active', 'date_end'])
+
+        org_id = locked.unit_id.organization_id_id
+        self._cancel_if_no_active_memberships(locked.user_id_id, org_id)
+
         log_action(
             self.request.user,
             AuditActions.MEMBERSHIP_DEACTIVATED,
             self.request,
-            organization_id=instance.unit_id.organization_id_id,
-            membership_id=instance.pk,
-            target_user_id=instance.user_id_id,
-            unit_id=instance.unit_id_id,
-            position_id=instance.position_id_id,
+            organization_id=org_id,
+            membership_id=locked.pk,
+            target_user_id=locked.user_id_id,
+            unit_id=locked.unit_id_id,
+            position_id=locked.position_id_id,
         )

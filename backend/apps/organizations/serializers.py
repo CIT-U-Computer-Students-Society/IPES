@@ -23,6 +23,8 @@ class OrganizationSerializer(ValidatedModelSerializer):
     def validate_is_active(self, value):
         if self.instance and value != self.instance.is_active:
             raise serializers.ValidationError('Use the confirmed organization deactivation action.')
+        if not self.instance and value is False:
+            raise serializers.ValidationError('New organizations must be created as active.')
         return value
 
     class Meta:
@@ -167,14 +169,19 @@ class MembershipSerializer(ValidatedModelSerializer):
 
         if user and unit and position:
             qs = Membership.objects.filter(
-                user_id=user, unit_id=unit, position_id=position, is_active=True
+                user_id=user, unit_id=unit, position_id=position,
             )
             if self.instance:
                 qs = qs.exclude(pk=self.instance.pk)
-            if qs.exists():
-                raise serializers.ValidationError(
-                    'This membership (user + unit + position) already exists.'
-                )
+                if qs.exists():
+                    raise serializers.ValidationError(
+                        'A membership record for this user, unit, and position already exists.'
+                    )
+            else:
+                if qs.filter(is_active=True).exists():
+                    raise serializers.ValidationError(
+                        'This membership (user + unit + position) already exists.'
+                    )
 
         return data
 

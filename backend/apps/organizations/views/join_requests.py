@@ -145,20 +145,20 @@ class JoinRequestViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                 defaults={'role': role_choice, 'is_active': True},
             )
 
-            # Re-activate prior deactivated membership or create new one
-            existing_membership = Membership.objects.filter(
+            # Reactivate only an exact (user, unit, position) match so we never
+            # overwrite another historical membership or hit unique_together.
+            existing_membership = Membership.objects.select_for_update().filter(
                 user_id=rejoining_user,
-                unit_id__organization_id=join_request.organization_id,
-                is_active=False,
-            ).order_by('-date_end').first()
+                unit_id=unit,
+                position_id=position,
+            ).first()
 
             if existing_membership:
-                existing_membership.unit_id = unit
-                existing_membership.position_id = position
-                existing_membership.date_start = timezone.now().date()
-                existing_membership.date_end = None
-                existing_membership.is_active = True
-                existing_membership.save()
+                if not existing_membership.is_active:
+                    existing_membership.date_start = timezone.now().date()
+                    existing_membership.date_end = None
+                    existing_membership.is_active = True
+                    existing_membership.save()
             else:
                 Membership.objects.create(
                     user_id=rejoining_user,

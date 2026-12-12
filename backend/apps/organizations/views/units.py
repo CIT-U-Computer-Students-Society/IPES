@@ -2,12 +2,13 @@
 UnitType and OrganizationUnit ViewSets.
 """
 
+from django.db import transaction
+from django.db.models import Count, Q
 from rest_framework import viewsets, permissions
 from rest_framework.exceptions import ValidationError
-from django.db.models import Count, Q
 
 from apps.audit.utils import log_action, AuditActions
-from ..models import OrganizationUnit, UnitType, Membership
+from ..models import OrganizationUnit, UnitType
 from ..serializers import UnitTypeSerializer, OrganizationUnitSerializer
 from ..access import active_organization, EvaluationOrganizationPermission
 
@@ -56,9 +57,11 @@ class UnitTypeViewSet(viewsets.ModelViewSet):
                 fields=','.join(changed_fields),
             )
 
+    @transaction.atomic
     def perform_destroy(self, instance):
+        locked = UnitType.objects.select_for_update().get(pk=instance.pk)
         if OrganizationUnit.objects.filter(
-            type_id=instance, is_active=True,
+            type_id=locked, is_active=True,
         ).exists():
             raise ValidationError({
                 'error': (
@@ -67,15 +70,15 @@ class UnitTypeViewSet(viewsets.ModelViewSet):
                 ),
             })
 
-        instance.is_active = False
-        instance.save()
+        locked.is_active = False
+        locked.save(update_fields=['is_active'])
         log_action(
             self.request.user,
             AuditActions.UNIT_TYPE_DEACTIVATED,
             self.request,
-            organization_id=instance.organization_id_id,
-            unit_type_id=instance.pk,
-            name=instance.name,
+            organization_id=locked.organization_id_id,
+            unit_type_id=locked.pk,
+            name=locked.name,
         )
 
 
@@ -129,20 +132,19 @@ class OrganizationUnitViewSet(viewsets.ModelViewSet):
                 fields=','.join(changed_fields),
             )
 
+    @transaction.atomic
     def perform_destroy(self, instance):
-        if instance.members.filter(is_active=True).exists():
+        locked = OrganizationUnit.objects.select_for_update().get(pk=instance.pk)
+        if locked.members.filter(is_active=True).exists():
             raise ValidationError("Cannot delete unit with active members.")
 
-        instance.is_active = False
-        instance.save()
-        Membership.objects.filter(
-            unit_id=instance, is_active=True,
-        ).update(is_active=False)
+        locked.is_active = False
+        locked.save(update_fields=['is_active'])
         log_action(
             self.request.user,
             AuditActions.UNIT_DEACTIVATED,
             self.request,
-            organization_id=instance.organization_id_id,
-            unit_id=instance.pk,
-            name=instance.name,
+            organization_id=locked.organization_id_id,
+            unit_id=locked.pk,
+            name=locked.name,
         )
