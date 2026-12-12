@@ -61,8 +61,7 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
         form_title: 'Active Spring Evaluation',
         status: 'Pending',
         is_closed: false,
-        form_is_active: true,
-        form_results_released: false,
+        form_status: 'Active',
       },
     ];
 
@@ -86,8 +85,7 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
         form_title: 'Inactive Fall Evaluation',
         status: 'Pending',
         is_closed: true,
-        form_is_active: false,
-        form_results_released: false,
+        form_status: 'Draft',
       },
     ];
 
@@ -118,8 +116,7 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
         form_title: 'Completed Evaluation',
         status: 'Completed',
         is_closed: true,
-        form_is_active: true,
-        form_results_released: true,
+        form_status: 'Released',
       },
     ];
 

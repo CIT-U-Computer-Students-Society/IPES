@@ -76,14 +76,19 @@ export const useMyAccomplishments = () => {
 };
 
 // Fetch pending accomplishments (admin)
-export const usePendingAccomplishments = (organizationId?: number) => {
+export const usePendingAccomplishments = (
+  organizationId?: number,
+  options?: { enabled?: boolean }
+) => {
   const { activeOrganizationId } = useOrganizationState();
   const effectiveOrgId = organizationId || activeOrganizationId;
   const queryString = effectiveOrgId ? `?organization_id=${effectiveOrgId}` : '';
+  const isEnabled = options?.enabled ?? true;
 
   return useQuery({
     queryKey: ['accomplishments', 'pending', effectiveOrgId],
     queryFn: () => fetchAllPages<Accomplishment>(`/accomplishments/pending/${queryString}`),
+    enabled: Boolean(effectiveOrgId) && isEnabled,
   });
 };
 

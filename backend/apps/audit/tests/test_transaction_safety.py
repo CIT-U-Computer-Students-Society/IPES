@@ -41,8 +41,13 @@ class AuditTransactionSafetyTests(APITransactionTestCase):
         self.assertFalse(AuditLog.objects.exists())
 
     def test_submission_persists_answers_and_score_when_audit_insert_fails(self):
-        form = EvaluationForm.objects.create(organization_id=self.org, title='Form',
-                                             start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
+        form = EvaluationForm.objects.create(
+            organization_id=self.org,
+            title='Form',
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            status=EvaluationForm.Status.ACTIVE,
+        )
         question = Question.objects.create(form_id=form, text='Rating', input_type='rating', order=1, weight=1)
         assignment = EvaluationAssignment.objects.create(form_id=form, evaluator_id=self.evaluator, evaluatee_id=self.evaluatee)
         self.client.force_authenticate(self.evaluator)

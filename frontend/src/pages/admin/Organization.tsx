@@ -1,19 +1,15 @@
-import type { OrganizationUnit, UnitType, PositionType } from "@/hooks/organizations/types";
 import { formatApiError } from "@/lib/api";
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import {
   Building2,
   Plus,
   Search,
   MoreHorizontal,
   Users,
-  ChevronRight,
   Edit,
   Trash2,
-  UserPlus,
   Check,
   X,
-  Settings
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +29,7 @@ import {
   useDeleteUnitType,
   useUpdateOrganizationUnit,
   useUpdateUnitType,
-  useUpdatePositionType
+  useUpdatePositionType,
 } from "@/hooks/useOrganizations";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
 import { toast as sonnerToast } from "@/lib/notifications";
@@ -72,18 +68,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  initialOrgModalState,
+  organizationModalReducer,
+} from "./organizationModalReducer";
 
 const AdminOrganization = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [modal, dispatch] = useReducer(organizationModalReducer, initialOrgModalState);
 
   const { activeOrganizationId } = useOrganizationState();
-  const { data: pendingRequests, isLoading: isLoadingRequests } = usePendingJoinRequests(activeOrganizationId);
-  const { data: realUnits } = useOrganizationUnits(activeOrganizationId);
-  const { data: realPositions } = usePositionTypes(activeOrganizationId);
-  const { data: realUnitTypes } = useUnitTypes(activeOrganizationId);
-
-  // Dynamic Total Members Calculation
-  const totalMembers = realUnits?.reduce((sum: number, unit) => sum + (unit.members_count || 0), 0) || 0;
+  const { data: pendingRequests, isLoading: isLoadingRequests } = usePendingJoinRequests(activeOrganizationId ?? undefined);
+  const { data: realUnits } = useOrganizationUnits(activeOrganizationId ?? undefined);
+  const { data: realPositions } = usePositionTypes(activeOrganizationId ?? undefined);
+  const { data: realUnitTypes } = useUnitTypes(activeOrganizationId ?? undefined);
 
   // --- Mutations ---
   const createPositionMutation = useCreatePositionType();
@@ -100,6 +98,7 @@ const AdminOrganization = () => {
 
   const approveMutation = useApproveJoinRequest();
   const rejectMutation = useRejectJoinRequest();
+
   const toast = ({ title, description, variant }: { title: string; description?: string; variant?: string }) => {
     if (variant === "destructive") {
       sonnerToast.error(title, { description });
@@ -108,222 +107,160 @@ const AdminOrganization = () => {
     }
   };
 
-  // --- Create States ---
-  const [newPositionName, setNewPositionName] = useState("");
-  const [newPositionWeight, setNewPositionWeight] = useState("5");
-  const [isPositionDialogOpen, setIsPositionDialogOpen] = useState(false);
-
-  const [newUnitTypeName, setNewUnitTypeName] = useState("");
-  const [isUnitTypeDialogOpen, setIsUnitTypeDialogOpen] = useState(false);
-
-  const [newUnitName, setNewUnitName] = useState("");
-  const [newUnitDescription, setNewUnitDescription] = useState("");
-  const [newUnitTypeId, setNewUnitTypeId] = useState<string>("");
-  const [isUnitDialogOpen, setIsUnitDialogOpen] = useState(false);
-
-  // --- Edit States ---
-  const [editUnitId, setEditUnitId] = useState<number | null>(null);
-  const [editUnitName, setEditUnitName] = useState("");
-  const [editUnitDescription, setEditUnitDescription] = useState("");
-  const [editUnitTypeId, setEditUnitTypeId] = useState<string>("");
-
-  const [editUnitTypeIdState, setEditUnitTypeIdState] = useState<number | null>(null);
-  const [editUnitTypeName, setEditUnitTypeName] = useState("");
-
-  const [editPositionId, setEditPositionId] = useState<number | null>(null);
-  const [editPositionName, setEditPositionName] = useState("");
-  const [editPositionWeight, setEditPositionWeight] = useState("5");
-
-  // --- Delete States (Alert Dialogs) ---
-  const [deleteUnitId, setDeleteUnitId] = useState<number | null>(null);
-  const [deleteUnitTypeIdState, setDeleteUnitTypeIdState] = useState<number | null>(null);
-  const [deletePositionId, setDeletePositionId] = useState<number | null>(null);
-
-  // --- Approval State ---
-  const [approveDialogId, setApproveDialogId] = useState<number | null>(null);
-  const [selectedApproveUnit, setSelectedApproveUnit] = useState<string>("");
-  const [selectedApprovePosition, setSelectedApprovePosition] = useState<string>("");
-  const [selectedApproveRole, setSelectedApproveRole] = useState<string>("Member");
-
   // --- Handlers: Create ---
   const handleCreatePositionType = () => {
-    if (!newPositionName || !newPositionWeight) return;
+    if (modal.kind !== "createPosition" || !modal.name || !modal.rank) return;
     createPositionMutation.mutate({
-      name: newPositionName,
-      rank: parseInt(newPositionWeight),
+      name: modal.name,
+      rank: parseInt(modal.rank, 10),
     }, {
       onSuccess: () => {
-        setIsPositionDialogOpen(false);
-        setNewPositionName("");
-        setNewPositionWeight("5");
+        dispatch({ type: "CLOSE" });
         toast({ title: "Success", description: "Position Type created successfully." });
       },
       onError: (err) => {
-        const errorMessage = formatApiError(err);
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
   const handleCreateUnitType = () => {
-    if (!newUnitTypeName) return;
+    if (modal.kind !== "createUnitType" || !modal.name) return;
     createUnitTypeMutation.mutate({
-      name: newUnitTypeName,
+      name: modal.name,
     }, {
       onSuccess: () => {
-        setIsUnitTypeDialogOpen(false);
-        setNewUnitTypeName("");
+        dispatch({ type: "CLOSE" });
         toast({ title: "Success", description: "Unit Type defined successfully." });
       },
-      onError: (err) => toast({ title: "Error", description: err.message, variant: "destructive" })
+      onError: (err) => {
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
   const handleCreateUnit = () => {
-    if (!newUnitName || !newUnitTypeId) return;
+    if (modal.kind !== "createUnit" || !modal.name || !modal.typeId) return;
     createUnitMutation.mutate({
-      name: newUnitName,
-      description: newUnitDescription,
-      type_id: parseInt(newUnitTypeId),
+      name: modal.name,
+      description: modal.description,
+      type_id: parseInt(modal.typeId, 10),
     }, {
       onSuccess: () => {
-        setIsUnitDialogOpen(false);
-        setNewUnitName("");
-        setNewUnitDescription("");
-        setNewUnitTypeId("");
+        dispatch({ type: "CLOSE" });
         toast({ title: "Success", description: "Organization Unit created successfully." });
       },
-      onError: (err) => toast({ title: "Error", description: err.message, variant: "destructive" })
+      onError: (err) => {
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
   // --- Handlers: Edit ---
-  const openEditUnit = (unit: OrganizationUnit) => {
-    setEditUnitId(unit.id);
-    setEditUnitName(unit.name);
-    setEditUnitDescription(unit.description || "");
-    setEditUnitTypeId(unit.type_id ? unit.type_id.toString() : "");
-  };
-
   const handleUpdateUnit = () => {
-    if (!editUnitId || !editUnitName) return;
+    if (modal.kind !== "editUnit" || !modal.name) return;
     updateUnitMutation.mutate({
-      id: editUnitId,
+      id: modal.id,
       data: {
-        name: editUnitName,
-        description: editUnitDescription,
-        type_id: editUnitTypeId ? parseInt(editUnitTypeId) : undefined
-      }
+        name: modal.name,
+        description: modal.description,
+        type_id: modal.typeId ? parseInt(modal.typeId, 10) : undefined,
+      },
     }, {
       onSuccess: () => {
-        setEditUnitId(null);
+        dispatch({ type: "CLOSE" });
         toast({ title: "Success", description: "Unit updated successfully." });
       },
-      onError: (err) => toast({ title: "Error", description: err.message, variant: "destructive" })
+      onError: (err) => {
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
-  };
-
-  const openEditUnitType = (unitType: UnitType) => {
-    setEditUnitTypeIdState(unitType.id);
-    setEditUnitTypeName(unitType.name);
   };
 
   const handleUpdateUnitType = () => {
-    if (!editUnitTypeIdState || !editUnitTypeName) return;
+    if (modal.kind !== "editUnitType" || !modal.name) return;
     updateUnitTypeMutation.mutate({
-      id: editUnitTypeIdState,
-      data: { name: editUnitTypeName }
+      id: modal.id,
+      data: { name: modal.name },
     }, {
       onSuccess: () => {
-        setEditUnitTypeIdState(null);
+        dispatch({ type: "CLOSE" });
         toast({ title: "Success", description: "Unit Type updated successfully." });
       },
-      onError: (err) => toast({ title: "Error", description: err.message, variant: "destructive" })
+      onError: (err) => {
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
-  const openEditPosition = (pos: PositionType) => {
-    setEditPositionId(pos.id);
-    setEditPositionName(pos.name);
-    setEditPositionWeight(pos.rank.toString());
-  };
-
   const handleUpdatePosition = () => {
-    if (!editPositionId || !editPositionName || !editPositionWeight) return;
+    if (modal.kind !== "editPosition" || !modal.name || !modal.rank) return;
     updatePositionMutation.mutate({
-      id: editPositionId,
-      data: { name: editPositionName, rank: parseInt(editPositionWeight) }
+      id: modal.id,
+      data: { name: modal.name, rank: parseInt(modal.rank, 10) },
     }, {
       onSuccess: () => {
-        setEditPositionId(null);
+        dispatch({ type: "CLOSE" });
         toast({ title: "Success", description: "Position updated successfully." });
       },
       onError: (err) => {
-        const errorMessage = formatApiError(err);
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
   // --- Handlers: Delete ---
   const confirmDeleteUnit = () => {
-    if (!deleteUnitId) return;
-    deleteUnitMutation.mutate(deleteUnitId, {
+    if (modal.kind !== "deleteUnit") return;
+    deleteUnitMutation.mutate(modal.id, {
       onSuccess: () => {
-        setDeleteUnitId(null);
+        dispatch({ type: "CLOSE" });
         toast({ title: "Unit Deleted", description: "The unit has been removed." });
       },
       onError: (err) => {
-        const errorMessage = formatApiError(err);
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
   const confirmDeleteUnitType = () => {
-    if (!deleteUnitTypeIdState) return;
-    deleteUnitTypeMutation.mutate(deleteUnitTypeIdState, {
+    if (modal.kind !== "deleteUnitType") return;
+    deleteUnitTypeMutation.mutate(modal.id, {
       onSuccess: () => {
-        setDeleteUnitTypeIdState(null);
+        dispatch({ type: "CLOSE" });
         toast({ title: "Type Deleted", description: "The unit type has been removed." });
       },
       onError: (err) => {
-        const errorMessage = formatApiError(err);
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
   const confirmDeletePosition = () => {
-    if (!deletePositionId) return;
-    deletePositionMutation.mutate(deletePositionId, {
+    if (modal.kind !== "deletePosition") return;
+    deletePositionMutation.mutate(modal.id, {
       onSuccess: () => {
-        setDeletePositionId(null);
+        dispatch({ type: "CLOSE" });
         toast({ title: "Position Deleted", description: "The position type has been removed." });
       },
       onError: (err) => {
-        const errorMessage = formatApiError(err);
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }
+        toast({ title: "Error", description: formatApiError(err), variant: "destructive" });
+      },
     });
   };
 
-
   // --- Handlers: Approvals ---
   const handleApproveConfirm = () => {
-    if (!approveDialogId || !selectedApproveUnit || !selectedApprovePosition) return;
+    if (modal.kind !== "approveJoinRequest" || !modal.unitId || !modal.positionId) return;
 
     approveMutation.mutate({
-      id: approveDialogId,
-      unit_id: parseInt(selectedApproveUnit),
-      position_id: parseInt(selectedApprovePosition),
-      role: selectedApproveRole
+      id: modal.id,
+      unit_id: parseInt(modal.unitId, 10),
+      position_id: parseInt(modal.positionId, 10),
+      role: modal.role,
     }, {
       onSuccess: () => {
-        setApproveDialogId(null);
-        setSelectedApproveUnit("");
-        setSelectedApprovePosition("");
-        setSelectedApproveRole("Member");
+        dispatch({ type: "CLOSE" });
         toast({
           title: "Request Approved",
           description: "Member has been successfully added to the organization.",
@@ -335,13 +272,15 @@ const AdminOrganization = () => {
           description: formatApiError(err),
           variant: "destructive",
         });
-      }
+      },
     });
   };
 
-  const handleReject = (id: number) => {
-    rejectMutation.mutate({ id }, {
+  const handleRejectConfirm = () => {
+    if (modal.kind !== "rejectJoinRequest") return;
+    rejectMutation.mutate({ id: modal.id }, {
       onSuccess: () => {
+        dispatch({ type: "CLOSE" });
         toast({
           title: "Request Rejected",
           description: "The join request was successfully rejected.",
@@ -353,7 +292,7 @@ const AdminOrganization = () => {
           description: formatApiError(err),
           variant: "destructive",
         });
-      }
+      },
     });
   };
 
@@ -372,7 +311,13 @@ const AdminOrganization = () => {
         <div className="flex gap-2 flex-wrap">
 
           {/* Add Position Type Dialog */}
-          <Dialog open={isPositionDialogOpen} onOpenChange={setIsPositionDialogOpen}>
+          <Dialog
+            open={modal.kind === "createPosition"}
+            onOpenChange={(open) => {
+              if (open) dispatch({ type: "OPEN_CREATE_POSITION" });
+              else if (!createPositionMutation.isPending) dispatch({ type: "CLOSE" });
+            }}
+          >
             <DialogTrigger asChild>
               <Button variant="outline">
                 <Plus className="w-4 h-4 mr-2" />
@@ -389,8 +334,8 @@ const AdminOrganization = () => {
                   <Label>Position Name</Label>
                   <Input
                     placeholder="e.g., Director"
-                    value={newPositionName}
-                    onChange={e => setNewPositionName(e.target.value)}
+                    value={modal.kind === "createPosition" ? modal.name : ""}
+                    onChange={e => dispatch({ type: "SET_FIELD", field: "name", value: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
@@ -399,15 +344,20 @@ const AdminOrganization = () => {
                     type="number"
                     min="1" max="100"
                     placeholder="5"
-                    value={newPositionWeight}
-                    onChange={e => setNewPositionWeight(e.target.value)}
+                    value={modal.kind === "createPosition" ? modal.rank : "5"}
+                    onChange={e => dispatch({ type: "SET_FIELD", field: "rank", value: e.target.value })}
                   />
                   <p className="text-xs text-muted-foreground">1 represents the highest rank in. Higher numbers indicate lower ranks.</p>
                 </div>
                 <Button
                   className="w-full"
                   onClick={handleCreatePositionType}
-                  disabled={!newPositionName || !newPositionWeight || createPositionMutation.isPending}
+                  disabled={
+                    modal.kind !== "createPosition" ||
+                    !modal.name ||
+                    !modal.rank ||
+                    createPositionMutation.isPending
+                  }
                 >
                   Create Position Type
                 </Button>
@@ -416,7 +366,13 @@ const AdminOrganization = () => {
           </Dialog>
 
           {/* Add Unit Type Dialog */}
-          <Dialog open={isUnitTypeDialogOpen} onOpenChange={setIsUnitTypeDialogOpen}>
+          <Dialog
+            open={modal.kind === "createUnitType"}
+            onOpenChange={(open) => {
+              if (open) dispatch({ type: "OPEN_CREATE_UNIT_TYPE" });
+              else if (!createUnitTypeMutation.isPending) dispatch({ type: "CLOSE" });
+            }}
+          >
             <DialogTrigger asChild>
               <Button variant="outline">
                 <Plus className="w-4 h-4 mr-2" />
@@ -435,14 +391,18 @@ const AdminOrganization = () => {
                   <Label>Unit Type Name</Label>
                   <Input
                     placeholder="e.g., Committee"
-                    value={newUnitTypeName}
-                    onChange={e => setNewUnitTypeName(e.target.value)}
+                    value={modal.kind === "createUnitType" ? modal.name : ""}
+                    onChange={e => dispatch({ type: "SET_FIELD", field: "name", value: e.target.value })}
                   />
                 </div>
                 <Button
                   className="w-full"
                   onClick={handleCreateUnitType}
-                  disabled={!newUnitTypeName || createUnitTypeMutation.isPending}
+                  disabled={
+                    modal.kind !== "createUnitType" ||
+                    !modal.name ||
+                    createUnitTypeMutation.isPending
+                  }
                 >
                   Create Unit Type
                 </Button>
@@ -451,7 +411,13 @@ const AdminOrganization = () => {
           </Dialog>
 
           {/* Add Unit Dialog */}
-          <Dialog open={isUnitDialogOpen} onOpenChange={setIsUnitDialogOpen}>
+          <Dialog
+            open={modal.kind === "createUnit"}
+            onOpenChange={(open) => {
+              if (open) dispatch({ type: "OPEN_CREATE_UNIT" });
+              else if (!createUnitMutation.isPending) dispatch({ type: "CLOSE" });
+            }}
+          >
             <DialogTrigger asChild>
               <Button className="gradient-hero text-primary-foreground">
                 <Plus className="w-4 h-4 mr-2" />
@@ -470,21 +436,24 @@ const AdminOrganization = () => {
                   <Label>Unit Name</Label>
                   <Input
                     placeholder="e.g., Committee on Education"
-                    value={newUnitName}
-                    onChange={e => setNewUnitName(e.target.value)}
+                    value={modal.kind === "createUnit" ? modal.name : ""}
+                    onChange={e => dispatch({ type: "SET_FIELD", field: "name", value: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>Description (Optional)</Label>
                   <Input
                     placeholder="Brief description..."
-                    value={newUnitDescription}
-                    onChange={e => setNewUnitDescription(e.target.value)}
+                    value={modal.kind === "createUnit" ? modal.description : ""}
+                    onChange={e => dispatch({ type: "SET_FIELD", field: "description", value: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>Unit Type</Label>
-                  <Select value={newUnitTypeId} onValueChange={setNewUnitTypeId}>
+                  <Select
+                    value={modal.kind === "createUnit" ? modal.typeId : ""}
+                    onValueChange={(val) => dispatch({ type: "SET_FIELD", field: "typeId", value: val })}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
@@ -501,7 +470,12 @@ const AdminOrganization = () => {
                 <Button
                   className="w-full"
                   onClick={handleCreateUnit}
-                  disabled={!newUnitName || !newUnitTypeId || createUnitMutation.isPending}
+                  disabled={
+                    modal.kind !== "createUnit" ||
+                    !modal.name ||
+                    !modal.typeId ||
+                    createUnitMutation.isPending
+                  }
                 >
                   Create Unit
                 </Button>
@@ -598,7 +572,7 @@ const AdminOrganization = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                  <DropdownMenuItem onClick={() => openEditUnit(unit)}>
+                                  <DropdownMenuItem onClick={() => dispatch({ type: "OPEN_EDIT_UNIT", unit })}>
                                     <Edit className="w-4 h-4 mr-2" />
                                     Edit Unit
                                   </DropdownMenuItem>
@@ -610,10 +584,10 @@ const AdminOrganization = () => {
                                         toast({
                                           title: "Cannot Delete Unit",
                                           description: `This unit currently has ${unit.members_count} active member(s). Please reassign or remove them before deleting.`,
-                                          variant: "destructive"
+                                          variant: "destructive",
                                         });
                                       } else {
-                                        setDeleteUnitId(unit.id);
+                                        dispatch({ type: "OPEN_DELETE_UNIT", id: unit.id });
                                       }
                                     }}
                                   >
@@ -626,7 +600,7 @@ const AdminOrganization = () => {
                           </div>
                         </CardContent>
                       </Card>
-                    )
+                    );
                   })
                 )}
               </div>
@@ -655,7 +629,7 @@ const AdminOrganization = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
-                              onClick={() => openEditUnitType(ut)}
+                              onClick={() => dispatch({ type: "OPEN_EDIT_UNIT_TYPE", unitType: ut })}
                             >
                               <Edit className="w-4 h-4" />
                             </Button>
@@ -663,7 +637,7 @@ const AdminOrganization = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-destructive outline-none border-none hover:bg-destructive/10 hover:text-destructive"
-                              onClick={() => setDeleteUnitTypeIdState(ut.id)}
+                              onClick={() => dispatch({ type: "OPEN_DELETE_UNIT_TYPE", id: ut.id })}
                             >
                               <Trash2 className="w-4 h-4" />
                             </Button>
@@ -696,7 +670,7 @@ const AdminOrganization = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
-                              onClick={() => openEditPosition(pos)}
+                              onClick={() => dispatch({ type: "OPEN_EDIT_POSITION", position: pos })}
                             >
                               <Edit className="w-4 h-4" />
                             </Button>
@@ -704,7 +678,7 @@ const AdminOrganization = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-destructive outline-none border-none hover:bg-destructive/10 hover:text-destructive"
-                              onClick={() => setDeletePositionId(pos.id)}
+                              onClick={() => dispatch({ type: "OPEN_DELETE_POSITION", id: pos.id })}
                             >
                               <Trash2 className="w-4 h-4" />
                             </Button>
@@ -740,10 +714,19 @@ const AdminOrganization = () => {
                         <p className="text-xs text-muted-foreground mt-1">Requested: {new Date(req.created_at).toLocaleDateString()}</p>
                       </div>
                       <div className="flex flex-wrap gap-2 shrink-0">
-                        <Button size="sm" onClick={() => setApproveDialogId(req.id)} disabled={approveMutation.isPending}>
+                        <Button
+                          size="sm"
+                          onClick={() => dispatch({ type: "OPEN_APPROVE_JOIN_REQUEST", id: req.id })}
+                          disabled={approveMutation.isPending}
+                        >
                           <Check className="w-4 h-4 mr-2" /> Approve
                         </Button>
-                        <Button size="sm" variant="destructive" onClick={() => setApproveDialogId(-req.id)} disabled={rejectMutation.isPending}>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => dispatch({ type: "OPEN_REJECT_JOIN_REQUEST", id: req.id })}
+                          disabled={rejectMutation.isPending}
+                        >
                           <X className="w-4 h-4 mr-2" /> Reject
                         </Button>
                       </div>
@@ -759,7 +742,10 @@ const AdminOrganization = () => {
       {/* --- INLINE EDIT DIALOGS --- */}
 
       {/* Edit Unit Dialog */}
-      <Dialog open={editUnitId !== null} onOpenChange={(val) => !val && setEditUnitId(null)}>
+      <Dialog
+        open={modal.kind === "editUnit"}
+        onOpenChange={(val) => !val && !updateUnitMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Organization Unit</DialogTitle>
@@ -768,20 +754,23 @@ const AdminOrganization = () => {
             <div className="space-y-2">
               <Label>Unit Name</Label>
               <Input
-                value={editUnitName}
-                onChange={e => setEditUnitName(e.target.value)}
+                value={modal.kind === "editUnit" ? modal.name : ""}
+                onChange={e => dispatch({ type: "SET_FIELD", field: "name", value: e.target.value })}
               />
             </div>
             <div className="space-y-2">
               <Label>Description</Label>
               <Input
-                value={editUnitDescription}
-                onChange={e => setEditUnitDescription(e.target.value)}
+                value={modal.kind === "editUnit" ? modal.description : ""}
+                onChange={e => dispatch({ type: "SET_FIELD", field: "description", value: e.target.value })}
               />
             </div>
             <div className="space-y-2">
               <Label>Unit Type</Label>
-              <Select value={editUnitTypeId} onValueChange={setEditUnitTypeId}>
+              <Select
+                value={modal.kind === "editUnit" ? modal.typeId : ""}
+                onValueChange={(val) => dispatch({ type: "SET_FIELD", field: "typeId", value: val })}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -794,8 +783,13 @@ const AdminOrganization = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditUnitId(null)}>Cancel</Button>
-            <Button onClick={handleUpdateUnit} disabled={!editUnitName || !editUnitTypeId || updateUnitMutation.isPending}>
+            <Button variant="outline" onClick={() => dispatch({ type: "CLOSE" })} disabled={updateUnitMutation.isPending}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpdateUnit}
+              disabled={modal.kind !== "editUnit" || !modal.name || !modal.typeId || updateUnitMutation.isPending}
+            >
               Save Changes
             </Button>
           </DialogFooter>
@@ -803,7 +797,10 @@ const AdminOrganization = () => {
       </Dialog>
 
       {/* Edit Unit Type Dialog */}
-      <Dialog open={editUnitTypeIdState !== null} onOpenChange={(val) => !val && setEditUnitTypeIdState(null)}>
+      <Dialog
+        open={modal.kind === "editUnitType"}
+        onOpenChange={(val) => !val && !updateUnitTypeMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Unit Type</DialogTitle>
@@ -812,14 +809,19 @@ const AdminOrganization = () => {
             <div className="space-y-2">
               <Label>Unit Type Name</Label>
               <Input
-                value={editUnitTypeName}
-                onChange={e => setEditUnitTypeName(e.target.value)}
+                value={modal.kind === "editUnitType" ? modal.name : ""}
+                onChange={e => dispatch({ type: "SET_FIELD", field: "name", value: e.target.value })}
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditUnitTypeIdState(null)}>Cancel</Button>
-            <Button onClick={handleUpdateUnitType} disabled={!editUnitTypeName || updateUnitTypeMutation.isPending}>
+            <Button variant="outline" onClick={() => dispatch({ type: "CLOSE" })} disabled={updateUnitTypeMutation.isPending}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpdateUnitType}
+              disabled={modal.kind !== "editUnitType" || !modal.name || updateUnitTypeMutation.isPending}
+            >
               Save Changes
             </Button>
           </DialogFooter>
@@ -827,7 +829,10 @@ const AdminOrganization = () => {
       </Dialog>
 
       {/* Edit Position Dialog */}
-      <Dialog open={editPositionId !== null} onOpenChange={(val) => !val && setEditPositionId(null)}>
+      <Dialog
+        open={modal.kind === "editPosition"}
+        onOpenChange={(val) => !val && !updatePositionMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Position Type</DialogTitle>
@@ -836,8 +841,8 @@ const AdminOrganization = () => {
             <div className="space-y-2">
               <Label>Position Name</Label>
               <Input
-                value={editPositionName}
-                onChange={e => setEditPositionName(e.target.value)}
+                value={modal.kind === "editPosition" ? modal.name : ""}
+                onChange={e => dispatch({ type: "SET_FIELD", field: "name", value: e.target.value })}
               />
             </div>
             <div className="space-y-2">
@@ -845,25 +850,37 @@ const AdminOrganization = () => {
               <Input
                 type="number"
                 min="1" max="100"
-                value={editPositionWeight}
-                onChange={e => setEditPositionWeight(e.target.value)}
+                value={modal.kind === "editPosition" ? modal.rank : ""}
+                onChange={e => dispatch({ type: "SET_FIELD", field: "rank", value: e.target.value })}
               />
               <p className="text-xs text-muted-foreground">1 represents the highest rank (Head Administrator). Higher numbers indicate lower ranks.</p>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditPositionId(null)}>Cancel</Button>
-            <Button onClick={handleUpdatePosition} disabled={!editPositionName || !editPositionWeight || updatePositionMutation.isPending}>
+            <Button variant="outline" onClick={() => dispatch({ type: "CLOSE" })} disabled={updatePositionMutation.isPending}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpdatePosition}
+              disabled={
+                modal.kind !== "editPosition" ||
+                !modal.name ||
+                !modal.rank ||
+                updatePositionMutation.isPending
+              }
+            >
               Save Changes
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-
       {/* --- ALERT DIALOGS FOR DELETION --- */}
 
-      <AlertDialog open={deleteUnitId !== null} onOpenChange={(val) => !val && setDeleteUnitId(null)}>
+      <AlertDialog
+        open={modal.kind === "deleteUnit"}
+        onOpenChange={(val) => !val && !deleteUnitMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Organization Unit?</AlertDialogTitle>
@@ -884,7 +901,10 @@ const AdminOrganization = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={deleteUnitTypeIdState !== null} onOpenChange={(val) => !val && setDeleteUnitTypeIdState(null)}>
+      <AlertDialog
+        open={modal.kind === "deleteUnitType"}
+        onOpenChange={(val) => !val && !deleteUnitTypeMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Unit Type?</AlertDialogTitle>
@@ -905,7 +925,10 @@ const AdminOrganization = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={deletePositionId !== null} onOpenChange={(val) => !val && setDeletePositionId(null)}>
+      <AlertDialog
+        open={modal.kind === "deletePosition"}
+        onOpenChange={(val) => !val && !deletePositionMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Position Type?</AlertDialogTitle>
@@ -926,9 +949,11 @@ const AdminOrganization = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-
       {/* --- Approve Dialog (Join Requests) --- */}
-      <Dialog open={approveDialogId !== null && approveDialogId > 0} onOpenChange={(open) => !open && setApproveDialogId(null)}>
+      <Dialog
+        open={modal.kind === "approveJoinRequest"}
+        onOpenChange={(open) => !open && !approveMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Approve Join Request</DialogTitle>
@@ -939,7 +964,10 @@ const AdminOrganization = () => {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Unit</Label>
-              <Select value={selectedApproveUnit} onValueChange={setSelectedApproveUnit}>
+              <Select
+                value={modal.kind === "approveJoinRequest" ? modal.unitId : ""}
+                onValueChange={(val) => dispatch({ type: "SET_FIELD", field: "unitId", value: val })}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a unit" />
                 </SelectTrigger>
@@ -953,7 +981,10 @@ const AdminOrganization = () => {
 
             <div className="space-y-2">
               <Label>Position</Label>
-              <Select value={selectedApprovePosition} onValueChange={setSelectedApprovePosition}>
+              <Select
+                value={modal.kind === "approveJoinRequest" ? modal.positionId : ""}
+                onValueChange={(val) => dispatch({ type: "SET_FIELD", field: "positionId", value: val })}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a position" />
                 </SelectTrigger>
@@ -967,7 +998,10 @@ const AdminOrganization = () => {
 
             <div className="space-y-2">
               <Label>System Role</Label>
-              <Select value={selectedApproveRole} onValueChange={setSelectedApproveRole}>
+              <Select
+                value={modal.kind === "approveJoinRequest" ? modal.role : "Member"}
+                onValueChange={(val) => dispatch({ type: "SET_FIELD", field: "role", value: val })}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
@@ -979,10 +1013,17 @@ const AdminOrganization = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveDialogId(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => dispatch({ type: "CLOSE" })} disabled={approveMutation.isPending}>
+              Cancel
+            </Button>
             <Button
               onClick={handleApproveConfirm}
-              disabled={!selectedApproveUnit || !selectedApprovePosition || approveMutation.isPending}
+              disabled={
+                modal.kind !== "approveJoinRequest" ||
+                !modal.unitId ||
+                !modal.positionId ||
+                approveMutation.isPending
+              }
             >
               Confirm Approval
             </Button>
@@ -991,7 +1032,10 @@ const AdminOrganization = () => {
       </Dialog>
 
       {/* Reject Alert Dialog */}
-      <AlertDialog open={approveDialogId !== null && approveDialogId < 0} onOpenChange={(val) => !val && setApproveDialogId(null)}>
+      <AlertDialog
+        open={modal.kind === "rejectJoinRequest"}
+        onOpenChange={(val) => !val && !rejectMutation.isPending && dispatch({ type: "CLOSE" })}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Reject Join Request?</AlertDialogTitle>
@@ -1003,7 +1047,7 @@ const AdminOrganization = () => {
             <AlertDialogCancel disabled={rejectMutation.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={(e) => { e.preventDefault(); handleReject(Math.abs(approveDialogId!)); }}
+              onClick={(e) => { e.preventDefault(); handleRejectConfirm(); }}
               disabled={rejectMutation.isPending}
             >
               Reject

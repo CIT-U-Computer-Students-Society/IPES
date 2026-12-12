@@ -13,7 +13,11 @@ class IsAdmin(permissions.BasePermission):
             return True
             
         # Check if the user has an 'Admin' role in ANY active organization
-        return request.user.organization_roles.filter(is_active=True, role__iexact='admin').exists()
+        return request.user.organization_roles.filter(
+            is_active=True,
+            organization__is_active=True,
+            role__iexact='admin',
+        ).exists()
 
 
 class IsPlatformAdministrator(permissions.BasePermission):

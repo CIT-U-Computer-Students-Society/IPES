@@ -10,9 +10,13 @@ import { useOrganizationState } from '@/contexts/OrganizationContext';
 import { fetchAllPages } from '@/lib/pagination';
 
 // Fetch pending join requests for an organization
-export const usePendingJoinRequests = (organizationId?: number) => {
+export const usePendingJoinRequests = (
+  organizationId?: number,
+  options?: { enabled?: boolean }
+) => {
   const { activeOrganizationId } = useOrganizationState();
   const effectiveOrgId = organizationId || activeOrganizationId;
+  const isEnabled = options?.enabled ?? true;
 
   return useQuery({
     queryKey: ['join-requests', 'pending', effectiveOrgId],
@@ -20,7 +24,7 @@ export const usePendingJoinRequests = (organizationId?: number) => {
       if (!effectiveOrgId) return [];
       return fetchAllPages<JoinRequest>(`/join-requests/?organization_id=${effectiveOrgId}&status=Pending`);
     },
-    enabled: !!effectiveOrgId
+    enabled: Boolean(effectiveOrgId) && isEnabled,
   });
 };
 

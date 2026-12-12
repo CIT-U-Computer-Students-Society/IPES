@@ -39,15 +39,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { useForms, useAssignments, type EvaluationForm } from "@/hooks/useEvaluations";
+import { useForms, useAssignments } from "@/hooks/useEvaluations";
 
 const AdminAssignments = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedForm, setSelectedForm] = useState<EvaluationForm | null>(null);
+  const [selectedFormId, setSelectedFormId] = useState<number | null>(null);
+  const [isReminderOpen, setIsReminderOpen] = useState(false);
 
 
   // API Hooks
-  // We use the empty params to fetch all forms. If we want only active ones we could pass {is_active: true}
+  // We use the empty params to fetch all forms. If we want only active ones we could pass {status: 'Active'}
   const { data: forms = [], isLoading: formsLoading } = useForms();
   // Fetch all assignments across the org to aggregate stats
   const { data: allAssignments = [], isLoading: assignmentsLoading } = useAssignments();
@@ -79,13 +80,14 @@ const AdminAssignments = () => {
       const formAssignments = allAssignments.filter(a => a.form_id === form.id);
       const completedCount = formAssignments.filter(a => a.status === 'Completed').length;
 
-      let status = "Draft";
-      if (form.is_active) status = "Active";
-      if (form.results_released) status = "Results Released";
+      const displayStatus =
+        form.status === 'Released'
+          ? 'Results Released'
+          : form.status;
 
       return {
         ...form,
-        displayStatus: status,
+        displayStatus,
         evaluatorsCount: formAssignments.length,
         completedCount: completedCount,
       };
@@ -96,8 +98,13 @@ const AdminAssignments = () => {
     f.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const activeCount = enrichedForms.filter(f => f.is_active && !f.results_released).length;
+  const activeCount = enrichedForms.filter(f => f.status === 'Active').length;
   const totalEvaluatorsCount = allAssignments.length;
+
+  const selectedForm = useMemo(
+    () => (selectedFormId !== null ? enrichedForms.find(f => f.id === selectedFormId) ?? null : null),
+    [enrichedForms, selectedFormId]
+  );
 
 
 
@@ -194,7 +201,7 @@ const AdminAssignments = () => {
               <Card
                 key={form.id}
                 className={`cursor-pointer transition-all hover:shadow-md ${selectedForm?.id === form.id ? 'ring-2 ring-primary' : ''}`}
-                onClick={() => setSelectedForm(form)}
+                onClick={() => setSelectedFormId(form.id)}
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-3">
@@ -309,7 +316,7 @@ const AdminAssignments = () => {
               </div>
               {selectedFormAssignments.length > 0 && (
                 <div className="p-4 border-t bg-muted/20 flex-shrink-0">
-                  <Dialog>
+                  <Dialog open={isReminderOpen} onOpenChange={setIsReminderOpen}>
                     <DialogTrigger asChild>
                       <Button variant="outline" className="w-full">
                         <Send className="w-4 h-4 mr-2" />
@@ -328,7 +335,7 @@ const AdminAssignments = () => {
                           The ability to send automated email reminders to evaluators with pending tasks will be available in a future update.
                         </p>
                       </div>
-                      <Button onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))} className="w-full mt-2">
+                      <Button onClick={() => setIsReminderOpen(false)} className="w-full mt-2">
                         Got it
                       </Button>
                     </DialogContent>

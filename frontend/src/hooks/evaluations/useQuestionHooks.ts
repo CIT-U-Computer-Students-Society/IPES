@@ -15,8 +15,8 @@ export const useCreateQuestions = () => {
       const response = await api.post('/questions/bulk_create/', data);
       return response.json() as Promise<Question[]>;
     },
-    onSuccess: (_, { form_id }) => {
-      queryClient.invalidateQueries({ queryKey: ['forms', form_id, 'questions'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['forms'] });
       queryClient.invalidateQueries({ queryKey: ['assignments'] });
     },
   });
@@ -31,8 +31,8 @@ export const useUpdateQuestion = () => {
       const response = await api.patch(`/questions/${id}/`, data);
       return response.json() as Promise<Question>;
     },
-    onSuccess: (_, { form_id }) => {
-      queryClient.invalidateQueries({ queryKey: ['forms', form_id, 'questions'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['forms'] });
       queryClient.invalidateQueries({ queryKey: ['assignments'] });
     },
   });
@@ -46,8 +46,8 @@ export const useDeleteQuestion = () => {
     mutationFn: async ({ id }) => {
       await api.delete(`/questions/${id}/`);
     },
-    onSuccess: (_, { form_id }) => {
-      queryClient.invalidateQueries({ queryKey: ['forms', form_id, 'questions'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['forms'] });
       queryClient.invalidateQueries({ queryKey: ['assignments'] });
     },
   });

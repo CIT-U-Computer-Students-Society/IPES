@@ -1,9 +1,10 @@
 """Exercise schema validation through every question mutation endpoint."""
 
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from apps.evaluations.models import EvaluationAssignment, Question
+from apps.evaluations.models import EvaluationAssignment, EvaluationForm, Question
 from .fixtures import EvaluationFixtures
 
 
@@ -39,7 +40,9 @@ class QuestionWriteTests(EvaluationFixtures, APITestCase):
         for order, code in ((-1, 400), (0, 400), (1, 200)):
             with self.subTest(order=order):
                 self.assertEqual(self.client.post(url, {'order': order}, format='json').status_code, code)
-        EvaluationAssignment.objects.filter(pk=self.assignment.pk).update(status='Completed', total_score=4)
+        EvaluationAssignment.objects.filter(pk=self.assignment.pk).update(
+            status='Completed', submitted_at=timezone.now(), total_score=4,
+        )
         self.assertEqual(self.client.patch(reverse('questions-detail', args=[self.question.pk]), {'weight': 2}, format='json').status_code, 200)
         self.assignment.refresh_from_db()
         self.assertEqual(self.assignment.status, 'In Progress')
@@ -62,7 +65,7 @@ class QuestionWriteTests(EvaluationFixtures, APITestCase):
         """Adding required question via POST /questions/ resets assignments."""
         EvaluationAssignment.objects.filter(
             pk=self.assignment.pk
-        ).update(status='Completed', total_score=4)
+        ).update(status='Completed', submitted_at=timezone.now(), total_score=4)
 
         payload = {
             **self.question_data(
@@ -84,7 +87,7 @@ class QuestionWriteTests(EvaluationFixtures, APITestCase):
         """Adding optional question via POST resets evaluations."""
         EvaluationAssignment.objects.filter(
             pk=self.assignment.pk
-        ).update(status='Completed', total_score=4)
+        ).update(status='Completed', submitted_at=timezone.now(), total_score=4)
 
         payload = {
             **self.question_data(
@@ -104,8 +107,8 @@ class QuestionWriteTests(EvaluationFixtures, APITestCase):
 
     def test_question_mutations_on_released_form_are_rejected(self):
         """Questions on released forms cannot be created, edited, deleted."""
-        self.form.results_released = True
-        self.form.save(update_fields=['results_released'])
+        self.form.status = EvaluationForm.Status.RELEASED
+        self.form.save(update_fields=['status'])
 
         # 1. Single create
         res_single = self.client.post(

@@ -1,33 +1,45 @@
 """
-EvaluationForm ViewSet — CRUD, lifecycle actions, and analytics.
+EvaluationForm ViewSet — CRUD, lifecycle actions, question sync, and analytics.
 """
 
-from rest_framework import viewsets, status, permissions
-from rest_framework.decorators import action
-from rest_framework.response import Response as DRFResponse
 from django.db import transaction
-from apps.organizations.access import active_organization, EvaluationOrganizationPermission, require_organization_admin
+from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response as DRFResponse
 
-from django.contrib.auth import get_user_model
-
-from apps.audit.utils import log_action, AuditActions
-
-User = get_user_model()
-
-from ..models import EvaluationForm, Question, EvaluationAssignment
-from ..serializers import (
-    EvaluationFormSerializer,
-    EvaluationFormCreateSerializer,
-    QuestionSerializer,
+from apps.audit.utils import AuditActions, log_action
+from apps.organizations.access import (
+    EvaluationOrganizationPermission,
+    active_organization,
+    require_organization_admin,
 )
 
+from ..lifecycle import (
+    activate_form,
+    deactivate_form,
+    duplicate_form,
+    release_form_results,
+    soft_delete_form,
+    sync_form_questions,
+)
+from ..models import EvaluationAssignment, EvaluationForm
+from ..serializers import (
+    EvaluationFormCreateSerializer,
+    EvaluationFormSerializer,
+    QuestionSerializer,
+    QuestionSyncSerializer,
+)
 from .analytics import compute_form_analytics
 
 
 class EvaluationFormViewSet(viewsets.ModelViewSet):
     """ViewSet for EvaluationForm CRUD operations"""
     queryset = EvaluationForm.objects.all()
-    permission_classes = [permissions.IsAuthenticated, EvaluationOrganizationPermission]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        EvaluationOrganizationPermission,
+    ]
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -36,22 +48,27 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Filter forms based on organization"""
-        queryset = EvaluationForm.objects.all()
+        queryset = EvaluationForm.objects.filter(is_deleted=False)
         org_id = active_organization(self.request)
-        is_active = self.request.query_params.get('is_active')
-        results_released = self.request.query_params.get('results_released')
-
-        # Exclude softly deleted forms
-        queryset = queryset.filter(is_deleted=False)
+        status_param = self.request.query_params.get('status')
 
         if org_id:
             queryset = queryset.filter(organization_id=org_id)
-        if is_active is not None:
-            queryset = queryset.filter(is_active=is_active.lower() == 'true')
-        if results_released is not None:
-            queryset = queryset.filter(results_released=results_released.lower() == 'true')
+        if status_param is not None:
+            if status_param not in EvaluationForm.Status.values:
+                raise ValidationError({
+                    'status': (
+                        'Invalid status. Must be one of: '
+                        f"{', '.join(EvaluationForm.Status.values)}."
+                    ),
+                })
+            queryset = queryset.filter(status=status_param)
 
-        return queryset.select_related('created_by').prefetch_related('questions').order_by('-id')
+        return (
+            queryset.select_related('created_by')
+            .prefetch_related('questions')
+            .order_by('-id')
+        )
 
     @transaction.atomic
     def perform_create(self, serializer):
@@ -63,7 +80,7 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
             self.request,
             organization_id=form.organization_id_id,
             form_title=form.title,
-            form_id=str(form.id)
+            form_id=str(form.id),
         )
 
     @transaction.atomic
@@ -76,131 +93,93 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
             self.request,
             organization_id=form.organization_id_id,
             form_title=form.title,
-            form_id=str(form.id)
+            form_id=str(form.id),
         )
 
     @action(detail=True, methods=['post'])
     def activate(self, request, pk=None):
-        """Activate a form"""
+        """Transition Draft -> Active"""
         form = self.get_object()
-
-        if form.is_active:
-            return DRFResponse(
-                {'error': 'Form is already active'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not form.questions.exists():
-            return DRFResponse(
-                {'error': 'Form must have at least one question before it can be activated.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        form.is_active = True
-        form.save()
-
-        log_action(
+        form = activate_form(
+            form.pk,
+            active_organization(request),
             request.user,
-            AuditActions.FORM_PUBLISHED,
             request,
-            organization_id=form.organization_id_id,
-            form_title=form.title,
-            form_id=str(form.id)
         )
-
         return DRFResponse({
             'message': 'Form activated successfully',
-            'is_active': form.is_active
+            'status': form.status,
         })
 
     @action(detail=True, methods=['post'])
     def deactivate(self, request, pk=None):
-        """Deactivate a form"""
+        """Transition Active -> Draft"""
         form = self.get_object()
-
-        if not form.is_active:
-            return DRFResponse(
-                {'error': 'Form is already inactive'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        form.is_active = False
-        form.save()
-
-        log_action(
+        form = deactivate_form(
+            form.pk,
+            active_organization(request),
             request.user,
-            AuditActions.FORM_UNPUBLISHED,
             request,
-            organization_id=form.organization_id_id,
-            form_title=form.title,
-            form_id=str(form.id)
         )
-
         return DRFResponse({
             'message': 'Form deactivated successfully',
-            'is_active': form.is_active
+            'status': form.status,
         })
 
     @action(detail=True, methods=['post'])
     def release_results(self, request, pk=None):
-        """Release results for a form"""
+        """Transition Active -> Released"""
         form = self.get_object()
-
-        if form.results_released:
-            return DRFResponse(
-                {'error': 'Results are already released'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not form.questions.exists():
-            return DRFResponse(
-                {'error': 'Form must have at least one question before results can be released.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        form.results_released = True
-        form.is_active = False
-        form.save()
-
-        log_action(
+        form = release_form_results(
+            form.pk,
+            active_organization(request),
             request.user,
-            AuditActions.FORM_RESULTS_RELEASED,
             request,
-            organization_id=form.organization_id_id,
-            form_title=form.title,
-            form_id=str(form.id)
         )
-
         return DRFResponse({
             'message': 'Results released successfully',
-            'results_released': form.results_released
+            'status': form.status,
         })
 
     def destroy(self, request, *args, **kwargs):
         """Soft delete a form"""
         form = self.get_object()
-        form.is_deleted = True
-        form.is_active = False
-        form.save()
-
-        log_action(
+        soft_delete_form(
+            form.pk,
+            active_organization(request),
             request.user,
-            AuditActions.FORM_DELETED,
             request,
-            organization_id=form.organization_id_id,
-            form_title=form.title,
-            form_id=str(form.id)
         )
-
-        return DRFResponse({'message': 'Form deleted successfully.'}, status=status.HTTP_204_NO_CONTENT)
+        return DRFResponse(
+            {'message': 'Form deleted successfully.'},
+            status=status.HTTP_204_NO_CONTENT,
+        )
 
     @action(detail=True, methods=['get'])
     def questions(self, request, pk=None):
         """Get all questions for a form"""
         form = self.get_object()
-        questions = form.questions.all().order_by('order')
+        questions = form.questions.all().order_by('order', 'id')
         serializer = QuestionSerializer(questions, many=True)
         return DRFResponse(serializer.data)
+
+    @action(detail=True, methods=['put'], url_path='sync-questions')
+    def sync_questions(self, request, pk=None):
+        """Atomically create, update, delete, and reorder all form questions."""
+        form = self.get_object()
+        payload = QuestionSyncSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        questions, reset_count = sync_form_questions(
+            form.pk,
+            active_organization(request),
+            payload.validated_data['questions'],
+            request.user,
+            request,
+        )
+        return DRFResponse({
+            'questions': QuestionSerializer(questions, many=True).data,
+            'assignments_reset': reset_count,
+        })
 
     @action(detail=True, methods=['get'])
     def completed_count(self, request, pk=None):
@@ -208,49 +187,21 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
         form = self.get_object()
         count = EvaluationAssignment.objects.filter(
             form_id=form,
-            status='Completed'
+            status=EvaluationAssignment.Status.COMPLETED,
         ).count()
         return DRFResponse({'completed_count': count})
 
     @action(detail=True, methods=['post'])
     def duplicate(self, request, pk=None):
-        """Duplicate a form with its questions"""
+        """Atomically duplicate a form with its questions as a Draft"""
         form = self.get_object()
-
-        new_form = EvaluationForm.objects.create(
-            organization_id=form.organization_id,
-            title=f"{form.title} (Copy)",
-            description=form.description,
-            start_date=form.start_date,
-            end_date=form.end_date,
-            created_by=request.user,
-            is_active=False,
-            results_released=False
-        )
-
-        for question in form.questions.all():
-            Question.objects.create(
-                form_id=new_form,
-                text=question.text,
-                input_type=question.input_type,
-                order=question.order,
-                weight=question.weight,
-                is_required=question.is_required,
-                min_value=question.min_value,
-                max_value=question.max_value,
-            )
-
-        serializer = EvaluationFormSerializer(new_form)
-
-        log_action(
+        new_form = duplicate_form(
+            form.pk,
+            active_organization(request),
             request.user,
-            AuditActions.FORM_DUPLICATED,
             request,
-            organization_id=form.organization_id_id,
-            original_form_id=str(form.id),
-            new_form_id=str(new_form.id)
         )
-
+        serializer = EvaluationFormSerializer(new_form)
         return DRFResponse(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['get'])
@@ -265,4 +216,6 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
     def analytics_export(self, request, pk=None):
         """Load detailed answers only when an administrator requests an export."""
         require_organization_admin(request)
-        return DRFResponse(compute_form_analytics(self.get_object(), include_raw=True))
+        return DRFResponse(
+            compute_form_analytics(self.get_object(), include_raw=True)
+        )

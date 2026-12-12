@@ -13,10 +13,12 @@ from ..models import EvaluationForm, EvaluationAssignment, Response
 def compute_form_analytics(form: EvaluationForm, *, include_raw=False) -> dict:
     """Return a comprehensive analytics dict for *form*."""
 
-    # 1. Basic stats
-    assignments = EvaluationAssignment.objects.filter(form_id=form)
+    # 1. Basic stats (exclude cancelled assignments from denominators)
+    assignments = EvaluationAssignment.objects.filter(form_id=form).exclude(
+        status=EvaluationAssignment.Status.CANCELLED,
+    )
     total_evaluations = assignments.count()
-    completed = assignments.filter(status='Completed')
+    completed = assignments.filter(status=EvaluationAssignment.Status.COMPLETED)
     completed_count = completed.count()
 
     participation_rate = (
@@ -194,8 +196,7 @@ def compute_form_analytics(form: EvaluationForm, *, include_raw=False) -> dict:
             'description': form.description,
             'created_at': form.created_at.isoformat() if form.created_at else None,
             'end_date': form.end_date.isoformat() if form.end_date else None,
-            'is_active': form.is_active,
-            'results_released': form.results_released,
+            'status': form.status,
         },
         'overall_score': overall_score,
         'total_evaluations': total_evaluations,

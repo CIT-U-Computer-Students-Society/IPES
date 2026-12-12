@@ -20,7 +20,9 @@ class AssignmentVisibilityTests(EvaluationFixtures, APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
 
     def set_released(self, released):
-        EvaluationForm.objects.filter(pk=self.form.pk).update(results_released=released)
+        EvaluationForm.objects.filter(pk=self.form.pk).update(
+            status=EvaluationForm.Status.RELEASED if released else EvaluationForm.Status.ACTIVE,
+        )
 
     def test_incoming_records_are_hidden_before_and_after_release(self):
         self.client.force_authenticate(self.evaluatee)

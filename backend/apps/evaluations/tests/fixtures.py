@@ -19,9 +19,11 @@ class EvaluationFixtures:
             OrganizationRole.objects.create(user=user, organization=cls.org, role=role)
         cls.form = EvaluationForm.objects.create(
             organization_id=cls.org, title='One', start_date=date(2026, 1, 1), end_date=date(2026, 12, 31),
+            status=EvaluationForm.Status.ACTIVE,
         )
         cls.other_form = EvaluationForm.objects.create(
             organization_id=cls.other_org, title='Two', start_date=date(2026, 1, 1), end_date=date(2026, 12, 31),
+            status=EvaluationForm.Status.ACTIVE,
         )
         cls.question = Question.objects.create(
             form_id=cls.form, text='Rating', input_type='rating', order=1, weight=1, min_value=1, max_value=5,

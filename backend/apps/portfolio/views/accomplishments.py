@@ -30,11 +30,12 @@ from ..serializers import (
 
 
 def _check_org_admin(user, org_id):
-    """Return True if user is an active Admin for org_id, False otherwise."""
+    """Return True if user is an active Admin for an active org_id."""
     from apps.organizations.models import OrganizationRole
     return OrganizationRole.objects.filter(
         user_id=user,
         organization_id=org_id,
+        organization__is_active=True,
         role='Admin',
         is_active=True,
     ).exists()
@@ -170,15 +171,7 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         """Update accomplishment and log the change"""
-        instance = self.get_object()
-        update_kwargs = {}
-
-        if instance.status == 'Rejected':
-            update_kwargs['status'] = 'Pending'
-            update_kwargs['verified_by'] = None
-            update_kwargs['comments'] = None
-
-        accomplishment = serializer.save(**update_kwargs)
+        accomplishment = serializer.save()
         log_action(
             self.request.user,
             AuditActions.ACCOMPLISHMENT_UPDATED,
@@ -192,12 +185,30 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         """Allow only owners to edit accomplishments under lock."""
         with transaction.atomic():
-            accomplishment = (
-                Accomplishment.objects.select_for_update()
-                .filter(pk=kwargs.get('pk'))
-                .first()
-            )
+            pk = kwargs.get('pk')
+            try:
+                accomplishment = (
+                    Accomplishment.objects.select_for_update()
+                    .filter(pk=pk)
+                    .first()
+                )
+            except (ValueError, TypeError, DjangoValidationError, DataError):
+                return Response(
+                    {'detail': 'Not found.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
             if not accomplishment:
+                return Response(
+                    {'detail': 'Not found.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            scoped_exists = (
+                self.filter_queryset(self.get_queryset())
+                .filter(pk=pk)
+                .exists()
+            )
+            if not scoped_exists:
                 return Response(
                     {'detail': 'Not found.'},
                     status=status.HTTP_404_NOT_FOUND
@@ -395,8 +406,6 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def verify(self, request, pk=None):
         """Verify or reject an accomplishment (Admin only)"""
-        accomplishment = self.get_object()
-
         user = request.user
         is_global_admin = user.is_staff or user.is_superuser
         header_org = self.request.headers.get('X-Organization-Id')
@@ -436,11 +445,17 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
                 )
 
         with transaction.atomic():
-            accomplishment = (
-                Accomplishment.objects.select_for_update()
-                .filter(pk=pk)
-                .first()
-            )
+            try:
+                accomplishment = (
+                    Accomplishment.objects.select_for_update()
+                    .filter(pk=pk)
+                    .first()
+                )
+            except (ValueError, TypeError, DjangoValidationError, DataError):
+                return Response(
+                    {'detail': 'Not found.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
             if not accomplishment:
                 return Response(
                     {'detail': 'Not found.'},
@@ -454,6 +469,17 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
                         {'error': 'Unauthorized'},
                         status=status.HTTP_403_FORBIDDEN
                     )
+
+            if accomplishment.user_id_id == request.user.pk:
+                return Response(
+                    {
+                        'error': (
+                            'You cannot verify or reject your own '
+                            'accomplishment.'
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN
+                )
 
             if accomplishment.status != 'Pending':
                 return Response(

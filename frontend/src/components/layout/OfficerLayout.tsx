@@ -1,7 +1,7 @@
 import { RouteLoading } from "@/components/RouteLoading";
 import { Suspense, useState } from "react";
 import { Link, useLocation, Outlet, Navigate } from "react-router-dom";
-import { useCurrentUser, useLogout } from "@/hooks/useUsers";
+import { resolveOrgPrimaryMembership, useCurrentUser, useLogout } from "@/hooks/useUsers";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
 import {
   LayoutDashboard,
@@ -50,9 +50,10 @@ const OfficerLayout = () => {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // Find their membership in the currently active organization
-  const activeMembership = user.memberships?.find(
-    (m) => m.organization_id === activeOrganizationId
+  // Find their primary membership in the currently active organization
+  const activeMembership = resolveOrgPrimaryMembership(
+    user.memberships,
+    activeOrganizationId
   );
 
   // Deny access if they don't have membership permissions within THIS specific org

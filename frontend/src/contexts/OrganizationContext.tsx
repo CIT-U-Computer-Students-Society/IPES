@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 
 interface OrganizationContextType {
     activeOrganizationId: number | null;
@@ -8,23 +8,37 @@ interface OrganizationContextType {
 
 const OrganizationContext = createContext<OrganizationContextType | undefined>(undefined);
 
+const parseStoredOrgId = (raw: string | null): number | null => {
+    if (!raw) return null;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
 export const OrganizationProvider = ({ children }: { children: ReactNode }) => {
-    const [activeOrganizationId, setActiveOrganizationId] = useState<number | null>(() => {
+    const [activeOrganizationId, setActiveOrganizationIdState] = useState<number | null>(() => {
         const stored = localStorage.getItem('activeOrganizationId');
-        return stored ? parseInt(stored, 10) : null;
+        const parsed = parseStoredOrgId(stored);
+        if (stored && parsed === null) {
+            localStorage.removeItem('activeOrganizationId');
+        }
+        return parsed;
     });
 
-    useEffect(() => {
-        if (activeOrganizationId) {
-            localStorage.setItem('activeOrganizationId', activeOrganizationId.toString());
+    // Write localStorage synchronously so api.ts reads the updated X-Organization-Id
+    // before subsequent navigate() calls mount destination queries.
+    const setActiveOrganizationId = useCallback((id: number | null) => {
+        const normalized = id !== null && Number.isInteger(id) && id > 0 ? id : null;
+        if (normalized !== null) {
+            localStorage.setItem('activeOrganizationId', normalized.toString());
         } else {
             localStorage.removeItem('activeOrganizationId');
         }
-    }, [activeOrganizationId]);
+        setActiveOrganizationIdState(normalized);
+    }, []);
 
     const clearOrganizationState = useCallback(() => {
-        setActiveOrganizationId(null);
         localStorage.removeItem('activeOrganizationId');
+        setActiveOrganizationIdState(null);
     }, []);
 
     return (

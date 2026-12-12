@@ -10,13 +10,13 @@ const { exportForm, state } = vi.hoisted(() => ({
 }));
 
 const summary = {
-  form_details: { title: 'Review', description: '', created_at: null, end_date: null, is_active: true, results_released: false },
+  form_details: { title: 'Review', description: '', created_at: null, end_date: null, status: 'Active' as const },
   overall_score: 3, total_evaluations: 1, participation_rate: 100,
   category_data: [], top_performers: [], unit_breakdown: [], unit_data: [], raw_data: [],
 };
 
 vi.mock('@/hooks/useEvaluations', () => ({
-  useForms: () => ({ data: state.hasForms ? [{ id: 7, title: 'Review', is_active: true }] : [], isLoading: false }),
+  useForms: () => ({ data: state.hasForms ? [{ id: 7, title: 'Review', status: 'Active' }] : [], isLoading: false }),
   useFormAnalytics: () => ({ data: summary, isLoading: false }),
   useExportFormAnalytics: () => ({ mutateAsync: exportForm, isPending: state.pending }),
 }));

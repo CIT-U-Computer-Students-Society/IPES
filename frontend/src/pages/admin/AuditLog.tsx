@@ -38,20 +38,54 @@ import api from "@/lib/api";
 
 const actionIcons: Record<string, typeof LogIn> = {
   login: LogIn,
+  logout: LogIn,
   edit: FileEdit,
+  update: FileEdit,
+  updated: FileEdit,
   view: Eye,
   create: UserPlus,
+  created: UserPlus,
+  registered: UserPlus,
   delete: Trash2,
+  deleted: Trash2,
+  deactivated: Trash2,
+  removed: Trash2,
+  rejected: Trash2,
   permission: Shield,
+  role_updated: Shield,
+  published: Shield,
+  activated: Shield,
+  results_released: Eye,
+  verified: Shield,
+  approved: Shield,
+  submitted: FileEdit,
+  started: FileEdit,
 };
 
 const actionColors: Record<string, string> = {
   login: "bg-primary/10 text-primary",
+  logout: "bg-muted text-muted-foreground",
   edit: "bg-warning/10 text-warning",
+  update: "bg-warning/10 text-warning",
+  updated: "bg-warning/10 text-warning",
   view: "bg-muted text-muted-foreground",
   create: "bg-success/10 text-success",
+  created: "bg-success/10 text-success",
+  registered: "bg-success/10 text-success",
   delete: "bg-destructive/10 text-destructive",
+  deleted: "bg-destructive/10 text-destructive",
+  deactivated: "bg-destructive/10 text-destructive",
+  removed: "bg-destructive/10 text-destructive",
+  rejected: "bg-destructive/10 text-destructive",
   permission: "bg-accent/10 text-accent",
+  role_updated: "bg-accent/10 text-accent",
+  published: "bg-success/10 text-success",
+  activated: "bg-success/10 text-success",
+  results_released: "bg-primary/10 text-primary",
+  verified: "bg-success/10 text-success",
+  approved: "bg-success/10 text-success",
+  submitted: "bg-primary/10 text-primary",
+  started: "bg-warning/10 text-warning",
 };
 
 const AuditLog = () => {
@@ -217,7 +251,8 @@ const AuditLog = () => {
           </TableHeader>
           <TableBody>
             {filteredLogs.map((log) => {
-              const actionCategory = log.action.split('.')[1] || log.action;
+              const baseAction = log.action.split('(')[0].trim();
+              const actionCategory = baseAction.split('.')[1] || baseAction;
               const IconComponent = actionIcons[actionCategory] || History;
               const colorClass = actionColors[actionCategory] || "bg-muted text-muted-foreground";
 

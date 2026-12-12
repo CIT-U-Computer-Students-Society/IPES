@@ -36,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAccomplishments, useVerifyAccomplishment, Accomplishment } from "@/hooks/usePortfolio";
+import { useCurrentUser } from "@/hooks/useUsers";
 import { toast } from "@/lib/notifications";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
 
@@ -43,10 +44,11 @@ const AdminAccomplishments = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("pending");
   const [selectedAccomplishment, setSelectedAccomplishment] = useState<Accomplishment | null>(null);
-  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [reviewNotes, setReviewNotes] = useState("");
+  const [pendingAction, setPendingAction] = useState<'Verified' | 'Rejected' | null>(null);
 
   const { activeOrganizationId } = useOrganizationState();
+  const { data: currentUser } = useCurrentUser();
   const {
     data: accomplishments = [],
     isLoading,
@@ -54,7 +56,7 @@ const AdminAccomplishments = () => {
     error,
     refetch,
   } = useAccomplishments({
-    organization_id: activeOrganizationId
+    organization_id: activeOrganizationId ?? undefined,
   });
 
   const verifyAccomplishment = useVerifyAccomplishment();
@@ -90,35 +92,53 @@ const AdminAccomplishments = () => {
   const handleOpenReview = (acc: Accomplishment) => {
     setSelectedAccomplishment(acc);
     setReviewNotes("");
-    setReviewDialogOpen(true);
+    setPendingAction(null);
   };
 
   const handleDialogChange = (open: boolean) => {
-    setReviewDialogOpen(open);
+    if (!open && verifyAccomplishment.isPending) return;
     if (!open) {
       setReviewNotes("");
       setSelectedAccomplishment(null);
+      setPendingAction(null);
     }
   };
 
   const handleVerify = async (status: 'Verified' | 'Rejected') => {
     if (!selectedAccomplishment) return;
+    if (selectedAccomplishment.user_id === currentUser?.id) {
+      toast.error("Action Blocked", {
+        description: "You cannot verify or reject your own accomplishment.",
+      });
+      return;
+    }
+    if (status === 'Rejected' && !reviewNotes.trim()) {
+      toast.error("Rejection Reason Required", {
+        description: "Please provide a reason before rejecting this accomplishment.",
+      });
+      return;
+    }
+    setPendingAction(status);
     try {
       await verifyAccomplishment.mutateAsync({
         id: selectedAccomplishment.id,
         data: {
           status,
-          comments: reviewNotes,
-        }
+          comments: reviewNotes.trim(),
+        },
       });
       toast.success("Success", {
         description: `Accomplishment ${status.toLowerCase()} successfully.`,
       });
-      handleDialogChange(false);
+      setReviewNotes("");
+      setSelectedAccomplishment(null);
+      setPendingAction(null);
     } catch (error) {
       toast.error("Error", {
-        description: `Failed to update accomplishment status.`,
+        description: formatApiError(error),
       });
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -320,7 +340,7 @@ const AdminAccomplishments = () => {
       </Card>
 
       {/* Review Dialog */}
-      <Dialog open={reviewDialogOpen} onOpenChange={handleDialogChange}>
+      <Dialog open={selectedAccomplishment !== null} onOpenChange={handleDialogChange}>
         <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Review Accomplishment</DialogTitle>
@@ -358,42 +378,50 @@ const AdminAccomplishments = () => {
               )}
 
               {selectedAccomplishment.status === "Pending" && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Accomplishment Comments (optional)</Label>
-                    <Textarea
-                      placeholder="Add any notes about this accomplishment..."
-                      value={reviewNotes}
-                      onChange={(e) => setReviewNotes(e.target.value)}
-                    />
+                selectedAccomplishment.user_id === currentUser?.id ? (
+                  <div className="p-3 bg-muted rounded-lg text-sm text-muted-foreground">
+                    You cannot verify or reject your own accomplishment. Another organization administrator must review it.
                   </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => handleDialogChange(false)}
-                      disabled={verifyAccomplishment.isPending}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      className="flex-1"
-                      onClick={() => handleVerify("Verified")}
-                      disabled={verifyAccomplishment.isPending}
-                    >
-                      {verifyAccomplishment.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                      Verify
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      className="flex-1"
-                      onClick={() => handleVerify("Rejected")}
-                      disabled={verifyAccomplishment.isPending}
-                    >
-                      {verifyAccomplishment.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <XCircle className="w-4 h-4 mr-2" />}
-                      Reject
-                    </Button>
-                  </div>
-                </>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label>Accomplishment Comments (required for rejection)</Label>
+                      <Textarea
+                        placeholder="Add verification notes or a reason for rejection..."
+                        value={reviewNotes}
+                        onChange={(e) => setReviewNotes(e.target.value)}
+                        disabled={verifyAccomplishment.isPending}
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => handleDialogChange(false)}
+                        disabled={verifyAccomplishment.isPending}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        className="flex-1"
+                        onClick={() => handleVerify("Verified")}
+                        disabled={verifyAccomplishment.isPending}
+                      >
+                        {pendingAction === "Verified" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                        Verify
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        className="flex-1"
+                        onClick={() => handleVerify("Rejected")}
+                        disabled={verifyAccomplishment.isPending || !reviewNotes.trim()}
+                        title={!reviewNotes.trim() ? "Enter a rejection reason above first" : ""}
+                      >
+                        {pendingAction === "Rejected" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <XCircle className="w-4 h-4 mr-2" />}
+                        Reject
+                      </Button>
+                    </div>
+                  </>
+                )
               )}
 
               {selectedAccomplishment.status === "Verified" && selectedAccomplishment.comments && (

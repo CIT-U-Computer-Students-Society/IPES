@@ -114,8 +114,7 @@ class AtomicAssignmentMatrixTests(APITestCase):
             title='Peer & Self Evaluation Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=False,
+            status=EvaluationForm.Status.ACTIVE,
             is_deleted=False,
         )
 
@@ -246,9 +245,9 @@ class AtomicAssignmentMatrixTests(APITestCase):
         self.assertIn('assignments_created=4', audit_qs.first().action)
 
     def test_inactive_form_rejected_before_and_inside_transaction(self):
-        """Inactive forms return 400 and create no assignments."""
-        self.form.is_active = False
-        self.form.save(update_fields=['is_active'])
+        """Draft forms return 400 and create no assignments."""
+        self.form.status = EvaluationForm.Status.DRAFT
+        self.form.save(update_fields=['status'])
 
         url = reverse('assignment-rules-generate')
         resp = self.client.post(url, {'form_id': self.form.id}, format='json')
@@ -259,8 +258,8 @@ class AtomicAssignmentMatrixTests(APITestCase):
 
     def test_released_form_rejected(self):
         """Forms with released results return 400 and create no assignments."""
-        self.form.results_released = True
-        self.form.save(update_fields=['results_released'])
+        self.form.status = EvaluationForm.Status.RELEASED
+        self.form.save(update_fields=['status'])
 
         url = reverse('assignment-rules-generate')
         resp = self.client.post(url, {'form_id': self.form.id}, format='json')

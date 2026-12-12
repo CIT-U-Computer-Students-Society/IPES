@@ -58,7 +58,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast as sonnerToast } from "@/lib/notifications";
-import { useUsers, useCurrentUser, type User } from "@/hooks/useUsers";
+import { resolveOrgPrimaryMembership, useUsers, useCurrentUser, type User } from "@/hooks/useUsers";
 
 // Organization unit options
 const ORGANIZATION_UNITS = [
@@ -143,13 +143,12 @@ const AdminUsers = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
 
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-  const [isManageMembershipOpen, setIsManageMembershipOpen] = useState(false);
-  const [userToRemove, setUserToRemove] = useState<User | null>(null);
-  const [formData, setFormData] = useState({
-    unit_id: undefined as number | undefined,
-    position_id: undefined as number | undefined,
-  });
+  type UsersModalState =
+    | { kind: "idle" }
+    | { kind: "manageRoles"; userId: number; unit_id?: number; position_id?: number }
+    | { kind: "confirmRemove"; user: User };
+
+  const [modal, setModal] = useState<UsersModalState>({ kind: "idle" });
 
   const toast = ({ title, description, variant }: { title: string; description?: string; variant?: string }) => {
     if (variant === "destructive") {
@@ -160,13 +159,13 @@ const AdminUsers = () => {
   };
 
   // Fetch users from API (Filtered by Organization ID)
-  const { data: users, isLoading, error, refetch } = useUsers({ organization_id: activeOrganizationId });
-  const { data: units } = useOrganizationUnits(activeOrganizationId);
-  const { data: positions } = usePositionTypes(activeOrganizationId);
+  const { data: users, isLoading, error, refetch } = useUsers({ organization_id: activeOrganizationId ?? undefined });
+  const { data: units } = useOrganizationUnits(activeOrganizationId ?? undefined);
+  const { data: positions } = usePositionTypes(activeOrganizationId ?? undefined);
 
   const selectedUser = useMemo(
-    () => users?.find((u: User) => u.id === selectedUserId) || null,
-    [users, selectedUserId]
+    () => (modal.kind === "manageRoles" ? users?.find((u: User) => u.id === modal.userId) || null : null),
+    [users, modal]
   );
 
   // Mutations
@@ -181,11 +180,9 @@ const AdminUsers = () => {
     const matchesSearch = fullName.includes(searchQuery.toLowerCase()) ||
       user.email.toLowerCase().includes(searchQuery.toLowerCase());
 
-    // Determine the user's role in the active organization
-    const activeMembership = user.memberships?.find(m => m.organization_id === activeOrganizationId);
+    const activeMembership = resolveOrgPrimaryMembership(user.memberships, activeOrganizationId);
     const userRole = activeMembership ? activeMembership.role : "Member";
 
-    // When filtering by "member", show users who are NOT admin
     const matchesRole = roleFilter === "all" ||
       (roleFilter === "admin" && userRole.toLowerCase() === "admin") ||
       (roleFilter === "member" && userRole.toLowerCase() !== "admin");
@@ -195,27 +192,26 @@ const AdminUsers = () => {
   // Calculate stats — role is injected by the server from OrganizationRole
   const stats = {
     total: filteredUsers.length || 0,
-    admins: filteredUsers.filter((u: User) => u.memberships?.some(m => m.organization_id === activeOrganizationId && m.role === 'Admin')).length || 0,
-    nonAdmins: filteredUsers.filter((u: User) => !u.memberships?.some(m => m.organization_id === activeOrganizationId && m.role === 'Admin')).length || 0,
+    admins: filteredUsers.filter((u: User) => resolveOrgPrimaryMembership(u.memberships, activeOrganizationId)?.role === 'Admin').length || 0,
+    nonAdmins: filteredUsers.filter((u: User) => resolveOrgPrimaryMembership(u.memberships, activeOrganizationId)?.role !== 'Admin').length || 0,
     active: filteredUsers.filter((u: User) => u.is_active).length || 0,
   };
 
-
   // Handle adding new role
   const handleAddRole = async () => {
-    if (!selectedUser || !formData.unit_id || !formData.position_id) return;
+    if (modal.kind !== "manageRoles" || !selectedUser || !modal.unit_id || !modal.position_id) return;
 
     try {
       await createMembership.mutateAsync({
         user_id: selectedUser.id,
-        unit_id: formData.unit_id,
-        position_id: formData.position_id
+        unit_id: modal.unit_id,
+        position_id: modal.position_id,
       });
       toast({
         title: "Success",
         description: "Role added successfully",
       });
-      setFormData({ unit_id: undefined, position_id: undefined });
+      setModal({ kind: "manageRoles", userId: selectedUser.id });
     } catch (error) {
       toast({
         title: "Error",
@@ -230,7 +226,7 @@ const AdminUsers = () => {
     try {
       await updateMembership.mutateAsync({
         id: membershipId,
-        data: { is_active: false }
+        data: { is_active: false },
       });
       toast({
         title: "Success",
@@ -239,7 +235,7 @@ const AdminUsers = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to remove role",
+        description: formatApiError(error),
         variant: "destructive",
       });
     }
@@ -247,8 +243,8 @@ const AdminUsers = () => {
 
   // Handle granting or revoking privileges
   const handleToggleAdminStatus = async (user: User) => {
-    const membership = user.memberships?.find(m => m.organization_id === activeOrganizationId);
-    if (!membership) return;
+    const membership = resolveOrgPrimaryMembership(user.memberships, activeOrganizationId);
+    if (!membership || setMemberRole.isPending) return;
 
     const isCurrentlyAdmin = membership.role === 'Admin';
 
@@ -265,7 +261,7 @@ const AdminUsers = () => {
     try {
       await setMemberRole.mutateAsync({
         user_id: user.id,
-        role: isCurrentlyAdmin ? 'Member' : 'Admin'
+        role: isCurrentlyAdmin ? 'Member' : 'Admin',
       });
       toast({
         title: "Success",
@@ -274,7 +270,7 @@ const AdminUsers = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to update privileges",
+        description: formatApiError(error),
         variant: "destructive",
       });
     }
@@ -290,15 +286,16 @@ const AdminUsers = () => {
       });
       return;
     }
-    setUserToRemove(user);
+    setModal({ kind: "confirmRemove", user });
   };
 
   const confirmRemoveFromOrganization = async () => {
-    if (!userToRemove) return;
+    if (modal.kind !== "confirmRemove") return;
     try {
       await removeMember.mutateAsync({
-        user_id: userToRemove.id
+        user_id: modal.user.id,
       });
+      setModal({ kind: "idle" });
       toast({
         title: "Success",
         description: "User removed from organization",
@@ -306,11 +303,9 @@ const AdminUsers = () => {
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to remove user",
+        description: formatApiError(error),
         variant: "destructive",
       });
-    } finally {
-      setUserToRemove(null);
     }
   };
 
@@ -507,16 +502,13 @@ const AdminUsers = () => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => {
-                                setSelectedUserId(user.id);
-                                setIsManageMembershipOpen(true);
-                              }}>
+                              <DropdownMenuItem onClick={() => setModal({ kind: "manageRoles", userId: user.id })}>
                                 <Settings2 className="w-4 h-4 mr-2" />
                                 Manage Roles
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => handleToggleAdminStatus(user)}
-                                disabled={user.id === currentUser?.id && isAdmin}
+                                disabled={(user.id === currentUser?.id && isAdmin) || setMemberRole.isPending}
                               >
                                 {isAdmin ? (
                                   <>
@@ -553,12 +545,14 @@ const AdminUsers = () => {
       </Card>
 
       {/* Manage Roles Dialog */}
-      <Dialog open={isManageMembershipOpen} onOpenChange={(open) => {
-        setIsManageMembershipOpen(open);
-        if (!open) {
-          setSelectedUserId(null);
-        }
-      }}>
+      <Dialog
+        open={modal.kind === "manageRoles"}
+        onOpenChange={(open) => {
+          if (!open && !createMembership.isPending && !updateMembership.isPending) {
+            setModal({ kind: "idle" });
+          }
+        }}
+      >
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Manage Roles: {selectedUser?.first_name} {selectedUser?.last_name}</DialogTitle>
@@ -609,8 +603,14 @@ const AdminUsers = () => {
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">Organization Unit</Label>
                   <Select
-                    value={formData.unit_id?.toString() || ""}
-                    onValueChange={(value) => setFormData(prev => ({ ...prev, unit_id: value ? parseInt(value) : undefined }))}
+                    value={modal.kind === "manageRoles" ? modal.unit_id?.toString() || "" : ""}
+                    onValueChange={(value) =>
+                      setModal((prev) =>
+                        prev.kind === "manageRoles"
+                          ? { ...prev, unit_id: value ? parseInt(value, 10) : undefined }
+                          : prev
+                      )
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select unit..." />
@@ -627,8 +627,14 @@ const AdminUsers = () => {
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">Position</Label>
                   <Select
-                    value={formData.position_id?.toString() || ""}
-                    onValueChange={(value) => setFormData(prev => ({ ...prev, position_id: value ? parseInt(value) : undefined }))}
+                    value={modal.kind === "manageRoles" ? modal.position_id?.toString() || "" : ""}
+                    onValueChange={(value) =>
+                      setModal((prev) =>
+                        prev.kind === "manageRoles"
+                          ? { ...prev, position_id: value ? parseInt(value, 10) : undefined }
+                          : prev
+                      )
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select position..." />
@@ -646,7 +652,12 @@ const AdminUsers = () => {
 
               <Button
                 onClick={handleAddRole}
-                disabled={createMembership.isPending || !formData.unit_id || !formData.position_id}
+                disabled={
+                  createMembership.isPending ||
+                  modal.kind !== "manageRoles" ||
+                  !modal.unit_id ||
+                  !modal.position_id
+                }
                 className="w-full mt-2"
               >
                 <UserPlus className="w-4 h-4 mr-2" />
@@ -658,20 +669,23 @@ const AdminUsers = () => {
       </Dialog>
 
       {/* Remove from Organization Confirmation Dialog */}
-      <AlertDialog open={userToRemove !== null} onOpenChange={(open) => !open && setUserToRemove(null)}>
+      <AlertDialog
+        open={modal.kind === "confirmRemove"}
+        onOpenChange={(open) => !open && !removeMember.isPending && setModal({ kind: "idle" })}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Remove from Organization?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove <strong>{userToRemove?.first_name} {userToRemove?.last_name}</strong> from the organization? All their active memberships will be deactivated. This action can only be undone by re-approving a new join request.
+              Are you sure you want to remove <strong>{modal.kind === "confirmRemove" ? `${modal.user.first_name} ${modal.user.last_name}` : ""}</strong> from the organization? All their active memberships will be deactivated. This action can only be undone by re-approving a new join request.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={updateMembership.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={removeMember.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(e) => { e.preventDefault(); confirmRemoveFromOrganization(); }}
-              disabled={updateMembership.isPending}
+              disabled={removeMember.isPending}
             >
               Remove
             </AlertDialogAction>
