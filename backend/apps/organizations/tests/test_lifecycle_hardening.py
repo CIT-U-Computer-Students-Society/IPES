@@ -324,3 +324,25 @@ class OrganizationAndUserLifecycleHardeningTests(APITestCase):
             ).exists()
         )
         self.assertEqual(pending.status, EvaluationAssignment.Status.CANCELLED)
+
+    def test_organization_serializer_handles_multipart_omission_and_blocks_deactivation(self):
+        # Default multipart POST omitting is_active must create an active org
+        create_resp = self.client.post(
+            reverse('organizations-list'),
+            {
+                'name': 'Multipart Org',
+                'code': 'MULTI123',
+                'description': 'Created via multipart form',
+                'period_year_start': '2026-01-01',
+            },
+        )
+        self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(create_resp.data['is_active'])
+
+        # Explicit is_active=False PATCH is still rejected
+        patch_resp = self.client.patch(
+            reverse('organizations-detail', args=[self.org.pk]),
+            {'is_active': False},
+            format='json',
+        )
+        self.assertEqual(patch_resp.status_code, status.HTTP_400_BAD_REQUEST)

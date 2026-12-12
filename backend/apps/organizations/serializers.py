@@ -21,10 +21,16 @@ class OrganizationSerializer(ValidatedModelSerializer):
     """Serializer for Organization model"""
     
     def validate_is_active(self, value):
+        if 'is_active' not in self.initial_data:
+            return self.instance.is_active if self.instance else True
         if self.instance and value != self.instance.is_active:
-            raise serializers.ValidationError('Use the confirmed organization deactivation action.')
+            raise serializers.ValidationError(
+                'Use the confirmed organization deactivation action.'
+            )
         if not self.instance and value is False:
-            raise serializers.ValidationError('New organizations must be created as active.')
+            raise serializers.ValidationError(
+                'New organizations must be created as active.'
+            )
         return value
 
     class Meta:
