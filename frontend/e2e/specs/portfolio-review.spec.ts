@@ -21,7 +21,7 @@ test('S05 submit an accomplishment and retain rejection feedback @core', async (
   await login(page, fixture, 'admin');
   await page.goto('/admin/accomplishments');
   await page.getByRole('row').filter({ hasText: title }).getByRole('button').click();
-  await page.getByPlaceholder('Add any notes about this accomplishment...').fill('Please attach the final research report.');
+  await dialog.getByRole('textbox').fill('Please attach the final research report.');
   await page.getByRole('button', { name: 'Reject', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const reviewed = await evidence('reviewed', { status: 'Rejected', comments: 'Please attach the final research report.' });
