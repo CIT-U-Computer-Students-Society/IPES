@@ -165,33 +165,73 @@ class UserViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         """Log user creation"""
         user = serializer.save()
+        org_id = self.request.headers.get('X-Organization-Id')
         log_action(
             self.request.user,
             AuditActions.USER_CREATED,
             self.request,
+            organization_id=org_id,
             user_email=user.email
         )
 
     def perform_update(self, serializer):
         """Log user updates"""
         user = serializer.save()
+        org_id = self.request.headers.get('X-Organization-Id')
         log_action(
             self.request.user,
             AuditActions.USER_UPDATED,
             self.request,
+            organization_id=org_id,
             user_email=user.email
         )
 
     def perform_destroy(self, instance):
-        """Soft delete user and log the action"""
-        instance.is_active = False
-        instance.save()
-        log_action(
-            self.request.user,
-            AuditActions.USER_DEACTIVATED,
-            self.request,
-            user_email=instance.email
-        )
+        """Soft delete user atomically and cascade deactivation."""
+        from django.db import transaction
+        from django.db.models import F, Value
+        from django.db.models.functions import Greatest
+        from django.utils import timezone
+        from rest_framework.exceptions import ValidationError
+        from apps.evaluations.lifecycle import cancel_member_assignments
+        from apps.organizations.models import Membership, OrganizationRole
+
+        if instance.pk == self.request.user.pk:
+            raise ValidationError({
+                'error': 'You cannot deactivate your own account.',
+            })
+
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=instance.pk)
+            if not locked.is_active:
+                return
+            locked.is_active = False
+            locked.save(update_fields=['is_active'])
+
+            OrganizationRole.objects.filter(
+                user=locked,
+                is_active=True,
+            ).update(is_active=False)
+
+            today = timezone.now().date()
+            Membership.objects.filter(
+                user_id=locked,
+                is_active=True,
+            ).update(
+                is_active=False,
+                date_end=Greatest(F('date_start'), Value(today)),
+            )
+
+            cancel_member_assignments([locked.pk])
+
+            org_id = self.request.headers.get('X-Organization-Id')
+            log_action(
+                self.request.user,
+                AuditActions.USER_DEACTIVATED,
+                self.request,
+                organization_id=org_id,
+                user_email=locked.email,
+            )
         
     @action(detail=True, methods=['post'], url_path='set-password')
     def set_password(self, request, pk=None):
