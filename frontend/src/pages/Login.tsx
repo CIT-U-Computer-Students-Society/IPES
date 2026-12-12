@@ -65,9 +65,9 @@ const Login = () => {
         const errorData = err.data as { message?: string; errors?: Record<string, string | string[]> };
 
         // Handle field-specific errors if available
+        let hasFieldErrors = false;
         if (errorData.errors) {
           const newFieldErrors: Record<string, string[]> = {};
-          let hasFieldErrors = false;
 
           Object.entries(errorData.errors).forEach(([field, msgs]) => {
             if (field === 'non_field_errors') {
@@ -86,8 +86,8 @@ const Login = () => {
           }
         }
 
-        // Fallback to message if no specific errors parsed or if message is present
-        if (!errorMsg && !Object.keys(fieldErrors).length) {
+        // Fallback to message only if neither non-field nor field-specific errors were parsed
+        if (!errorMsg && !hasFieldErrors) {
           errorMsg = errorData.message || "Login failed";
         }
       } else if (err instanceof Error) {

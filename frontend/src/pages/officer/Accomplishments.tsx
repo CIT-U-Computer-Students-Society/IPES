@@ -122,16 +122,32 @@ const OfficerAccomplishments = () => {
     }
   };
 
+  const formatLocalDateInput = (value?: string) => {
+    if (value && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+      return value.slice(0, 10);
+    }
+    const d = value ? new Date(value) : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
   const handleEdit = (accomplishment: Accomplishment) => {
-    // Format the date to YYYY-MM-DD for the date input
-    const formattedDate = accomplishment.date_completed 
-      ? new Date(accomplishment.date_completed).toISOString().split('T')[0]
-      : new Date().toISOString().split('T')[0];
-    
+    const formattedDate = formatLocalDateInput(accomplishment.date_completed);
     const editData = { ...accomplishment, date_completed: formattedDate };
     setEditingAccomplishment(editData);
     setOriginalAccomplishment(editData);
     setIsEditDialogOpen(true);
+  };
+
+  const handleEditDialogChange = (open: boolean) => {
+    if (!open && updateAccomplishment.isPending) return;
+    setIsEditDialogOpen(open);
+    if (!open) {
+      setEditingAccomplishment(null);
+      setOriginalAccomplishment(null);
+    }
   };
 
   const handleEditSubmit = async () => {
@@ -144,8 +160,8 @@ const OfficerAccomplishments = () => {
           description: editingAccomplishment.description,
           type: editingAccomplishment.type,
           date_completed: editingAccomplishment.date_completed,
-          proof_link: editingAccomplishment.proof_link
-        }
+          proof_link: editingAccomplishment.proof_link,
+        },
       });
       toast({
         title: "Success",
@@ -153,6 +169,7 @@ const OfficerAccomplishments = () => {
       });
       setIsEditDialogOpen(false);
       setEditingAccomplishment(null);
+      setOriginalAccomplishment(null);
     } catch (error) {
       toast({
         title: "Error",
@@ -250,7 +267,7 @@ const OfficerAccomplishments = () => {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogChange}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>

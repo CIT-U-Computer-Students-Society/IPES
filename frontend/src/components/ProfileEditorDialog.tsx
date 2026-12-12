@@ -181,7 +181,7 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
                                 }} />
                             <p id="picture-help" className="text-xs text-muted-foreground">JPEG, PNG, or WebP, up to 2 MB. Pictures are cropped to a square.</p>
                             {errors.display_picture && <p id="picture-error" role="alert" className="text-sm text-destructive">{errors.display_picture.message}</p>}
-                            {(user.display_picture || picture instanceof File) && <Button variant="outline" size="sm" disabled={isUpdating}
+                            {picture !== null && (user.display_picture || picture instanceof File) && <Button variant="outline" size="sm" disabled={isUpdating}
                                 onClick={() => {
                                     setValue('display_picture', null, { shouldDirty: true, shouldValidate: true });
                                     setPreview(undefined);

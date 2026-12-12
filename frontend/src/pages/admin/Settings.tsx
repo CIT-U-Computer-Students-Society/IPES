@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Settings,
   Save,
@@ -66,12 +66,19 @@ const AdminSettings = () => {
     }
   };
   const [codeCopied, setCodeCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+  }, []);
 
   // Dialog states for deleting organization
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteOrgCode, setDeleteOrgCode] = useState("");
   const [deleteAdminPassword, setDeleteAdminPassword] = useState("");
 
+  const [isOrgDirty, setIsOrgDirty] = useState(false);
   const [orgData, setOrgData] = useState({
     name: organization ? (organization.name ?? "") : (currentMembership?.organization_name || ""),
     description: organization?.description || "",
@@ -81,7 +88,7 @@ const AdminSettings = () => {
   const [orgSource, setOrgSource] = useState({ currentMembership, organization });
   if (orgSource.currentMembership !== currentMembership || orgSource.organization !== organization) {
     setOrgSource({ currentMembership, organization });
-    if (currentMembership || organization) {
+    if (!isOrgDirty && (currentMembership || organization)) {
       setOrgData({
         name: organization ? (organization.name ?? "") : (currentMembership?.organization_name || ""),
         description: organization?.description || "",
@@ -89,6 +96,20 @@ const AdminSettings = () => {
       });
     }
   }
+
+  const updateOrgField = (field: 'name' | 'description' | 'email', value: string) => {
+    setIsOrgDirty(true);
+    setOrgData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleDeleteDialogChange = (open: boolean) => {
+    if (!open && isDeleting) return;
+    setDeleteDialogOpen(open);
+    if (!open) {
+      setDeleteOrgCode("");
+      setDeleteAdminPassword("");
+    }
+  };
 
   const handleSaveOrganization = () => {
     if (!activeOrganizationId) return;
@@ -102,6 +123,7 @@ const AdminSettings = () => {
       }
     }, {
       onSuccess: () => {
+        setIsOrgDirty(false);
         toast({
           title: "Success",
           description: "Organization details updated successfully."
@@ -142,7 +164,7 @@ const AdminSettings = () => {
           toast({
             variant: "destructive",
             title: "Error",
-            description: error.message || "Please check your code and password and try again.",
+            description: formatApiError(error) || "Please check your code and password and try again.",
           });
         }
       }
@@ -191,7 +213,7 @@ const AdminSettings = () => {
                 <Label>Organization Name</Label>
                 <Input
                   value={orgData.name}
-                  onChange={(e) => setOrgData({ ...orgData, name: e.target.value })}
+                  onChange={(e) => updateOrgField('name', e.target.value)}
                   placeholder="e.g. University Student Council"
                 />
               </div>
@@ -199,7 +221,7 @@ const AdminSettings = () => {
                 <Label>Description</Label>
                 <Textarea
                   value={orgData.description}
-                  onChange={(e) => setOrgData({ ...orgData, description: e.target.value })}
+                  onChange={(e) => updateOrgField('description', e.target.value)}
                   placeholder="Brief description of your organization"
                   rows={3}
                 />
@@ -221,7 +243,10 @@ const AdminSettings = () => {
                       if (organization?.code) {
                         navigator.clipboard.writeText(organization.code);
                         setCodeCopied(true);
-                        setTimeout(() => setCodeCopied(false), 2000);
+                        if (copyTimerRef.current !== null) {
+                          window.clearTimeout(copyTimerRef.current);
+                        }
+                        copyTimerRef.current = window.setTimeout(() => setCodeCopied(false), 2000);
                         toast({
                           title: "Copied!",
                           description: "Organization code copied to clipboard.",
@@ -261,7 +286,7 @@ const AdminSettings = () => {
                   )}
                 </div>
 
-                <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialog open={deleteDialogOpen} onOpenChange={handleDeleteDialogChange}>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" disabled={!isAdmin}>
                       Delete Organization
@@ -300,10 +325,13 @@ const AdminSettings = () => {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel onClick={() => {
-                        setDeleteOrgCode("");
-                        setDeleteAdminPassword("");
-                      }}>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel
+                        disabled={isDeleting}
+                        onClick={() => {
+                          setDeleteOrgCode("");
+                          setDeleteAdminPassword("");
+                        }}
+                      >Cancel</AlertDialogCancel>
                       <Button
                         variant="destructive"
                         onClick={handleDeleteOrganization}
@@ -384,7 +412,7 @@ const AdminSettings = () => {
                 <p className="text-sm text-muted-foreground mb-2">This email will be used as the sender when sending out automated emails and notifications.</p>
                 <Input
                   value={orgData.email}
-                  onChange={(e) => setOrgData({ ...orgData, email: e.target.value })}
+                  onChange={(e) => updateOrgField('email', e.target.value)}
                   placeholder="noreply@ipes.university.edu"
                 />
               </div>
