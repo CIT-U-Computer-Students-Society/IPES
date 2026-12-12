@@ -21,7 +21,13 @@ class ConcurrentAnswerTests(TransactionTestCase):
         user = User.objects.create_user(username='concurrent', email='concurrent@example.test')
         peer = User.objects.create_user(username='peer', email='peer@example.test')
         OrganizationRole.objects.create(user=user, organization=org)
-        form = EvaluationForm.objects.create(organization_id=org, title='Concurrent', start_date=date(2026, 1, 1), end_date=date(2026, 12, 31))
+        form = EvaluationForm.objects.create(
+            organization_id=org,
+            title='Concurrent',
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            status=EvaluationForm.Status.ACTIVE,
+        )
         question = Question.objects.create(form_id=form, text='Score', input_type='rating', order=1, weight=1)
         assignment = EvaluationAssignment.objects.create(form_id=form, evaluator_id=user, evaluatee_id=peer)
         barrier = Barrier(2)

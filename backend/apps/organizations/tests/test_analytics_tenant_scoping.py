@@ -136,7 +136,7 @@ class AnalyticsTenantScopingTests(APITestCase):
             title='Form Alpha Active',
             start_date=today,
             end_date=today + timedelta(days=7),
-            is_active=True,
+            status=EvaluationForm.Status.ACTIVE,
             is_deleted=False,
             created_by=cls.admin_a,
         )
@@ -145,7 +145,7 @@ class AnalyticsTenantScopingTests(APITestCase):
             title='Form Beta Active',
             start_date=today,
             end_date=today + timedelta(days=7),
-            is_active=True,
+            status=EvaluationForm.Status.ACTIVE,
             is_deleted=False,
             created_by=cls.admin_a,
         )
@@ -154,7 +154,7 @@ class AnalyticsTenantScopingTests(APITestCase):
             title='Form Alpha Deleted',
             start_date=today,
             end_date=today + timedelta(days=7),
-            is_active=True,
+            status=EvaluationForm.Status.DRAFT,
             is_deleted=True,
             created_by=cls.admin_a,
         )
@@ -166,6 +166,7 @@ class AnalyticsTenantScopingTests(APITestCase):
             evaluatee_id=cls.member_shared,
             form_id=cls.form_a,
             status='Completed',
+            submitted_at=timezone.now(),
         )
         # 2. Org B active form assignment for shared member (Pending)
         EvaluationAssignment.objects.create(

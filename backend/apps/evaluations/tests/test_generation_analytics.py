@@ -5,6 +5,7 @@ from itertools import product
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.evaluations.models import AssignmentRule, EvaluationAssignment, EvaluationForm, Question, Response
@@ -73,6 +74,7 @@ class GenerationAnalyticsTests(EvaluationFixtures, APITestCase):
         self.make_members()
         rule = AssignmentRule.objects.create(form_id=self.form)
         self.assignment.status = 'Completed'
+        self.assignment.submitted_at = timezone.now()
         self.assignment.total_score = 4
         self.assignment.save()
         self.assertEqual(generate_rule_assignments(rule, self.form), 1)
@@ -113,9 +115,16 @@ class GenerationAnalyticsTests(EvaluationFixtures, APITestCase):
         membership.save()
         self.assertEqual(EvaluationAssignment.objects.filter(form_id=self.form).count(), 2)
         EvaluationAssignment.objects.filter(form_id=self.form).delete()
-        for flags in ({'is_deleted': True}, {'results_released': True}, {'is_active': False}):
+        for flags in (
+            {'is_deleted': True, 'status': EvaluationForm.Status.DRAFT},
+            {'status': EvaluationForm.Status.RELEASED},
+            {'status': EvaluationForm.Status.DRAFT},
+        ):
             with self.subTest(flags=flags):
-                EvaluationForm.objects.filter(pk=self.form.pk).update(is_deleted=False, results_released=False, is_active=True)
+                EvaluationForm.objects.filter(pk=self.form.pk).update(
+                    is_deleted=False,
+                    status=EvaluationForm.Status.ACTIVE,
+                )
                 EvaluationForm.objects.filter(pk=self.form.pk).update(**flags)
                 membership.save()
                 self.assertEqual(generate_rule_assignments(rule, self.form), 0)
@@ -137,6 +146,7 @@ class GenerationAnalyticsTests(EvaluationFixtures, APITestCase):
 
     def test_dashboard_skips_raw_response_query_export_includes_it(self):
         self.assignment.status = 'Completed'
+        self.assignment.submitted_at = timezone.now()
         self.assignment.total_score = 3
         self.assignment.save()
         Response.objects.create(assignment_id=self.assignment, question_id=self.question, score_value=3, text='Comment')
@@ -154,7 +164,9 @@ class GenerationAnalyticsTests(EvaluationFixtures, APITestCase):
     def test_analytics_empty_and_zero_score_boundaries(self):
         summary = compute_form_analytics(self.form)
         self.assertEqual(summary['participation_rate'], 0)
-        EvaluationAssignment.objects.filter(pk=self.assignment.pk).update(status='Completed', total_score=0)
+        EvaluationAssignment.objects.filter(pk=self.assignment.pk).update(
+            status='Completed', submitted_at=timezone.now(), total_score=0,
+        )
         summary = compute_form_analytics(self.form)
         self.assertEqual(summary['overall_score'], 0)
         self.assertEqual(summary['participation_rate'], 100)
