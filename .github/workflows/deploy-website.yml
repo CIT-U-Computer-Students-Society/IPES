@@ -48,7 +48,7 @@ jobs:
         run: npm --prefix website run check:paths
 
       - name: Upload Pages Artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: 'website/dist'
 
