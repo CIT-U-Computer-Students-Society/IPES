@@ -26,7 +26,7 @@ class EvaluationModelsTest(TestCase):
             created_by=self.user_evaluator
         )
         self.assertEqual(form.title, 'Midterm Evaluation')
-        self.assertTrue(form.is_active)
+        self.assertEqual(form.status, EvaluationForm.Status.DRAFT)
         
         question = Question.objects.create(
             form_id=form,

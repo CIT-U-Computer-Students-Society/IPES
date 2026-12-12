@@ -49,8 +49,7 @@ class FormLifecycleAuditTests(TestCase):
             start_date='2026-01-01',
             end_date='2026-12-31',
             created_by=self.admin_user,
-            is_active=False,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
         )
         Question.objects.create(
             form_id=form,
@@ -102,8 +101,7 @@ class FormLifecycleAuditTests(TestCase):
             start_date='2026-01-01',
             end_date='2026-12-31',
             created_by=self.admin_user,
-            is_active=False,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
         )
         url = reverse('forms-detail', kwargs={'pk': form.id})
         response = self.client.patch(
@@ -134,8 +132,7 @@ class FormLifecycleAuditTests(TestCase):
             start_date='2026-01-01',
             end_date='2026-12-31',
             created_by=self.admin_user,
-            is_active=False,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
         )
         url = reverse('forms-detail', kwargs={'pk': form.id})
         payload = {
@@ -144,8 +141,7 @@ class FormLifecycleAuditTests(TestCase):
             'description': 'New PUT Description',
             'start_date': '2026-02-01',
             'end_date': '2026-11-30',
-            'is_active': False,
-            'results_released': False,
+            'status': EvaluationForm.Status.DRAFT,
         }
         response = self.client.put(url, payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -166,8 +162,7 @@ class FormLifecycleAuditTests(TestCase):
             start_date='2026-01-01',
             end_date='2026-12-31',
             created_by=self.admin_user,
-            is_active=False,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
         )
         initial_count = AuditLog.objects.filter(
             organization_id=self.org,
@@ -201,30 +196,26 @@ class FormLifecycleAuditTests(TestCase):
             start_date='2026-01-01',
             end_date='2026-12-31',
             created_by=self.admin_user,
-            is_active=False,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
         )
         url = reverse('forms-detail', kwargs={'pk': form.id})
 
         # Attempt to activate via PATCH
-        patch_act = self.client.patch(url, {'is_active': True}, format='json')
+        patch_act = self.client.patch(url, {'status': 'Active'}, format='json')
         self.assertEqual(patch_act.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('is_active', patch_act.data)
-        self.assertIn('dedicated lifecycle', str(patch_act.data['is_active']))
+        self.assertIn('status', patch_act.data)
+        self.assertIn('dedicated lifecycle', str(patch_act.data['status']))
 
         # Attempt to release results via PATCH
         patch_rel = self.client.patch(
-            url, {'results_released': True}, format='json'
+            url, {'status': 'Released'}, format='json'
         )
         self.assertEqual(patch_rel.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('results_released', patch_rel.data)
-        self.assertIn(
-            'dedicated lifecycle', str(patch_rel.data['results_released'])
-        )
+        self.assertIn('status', patch_rel.data)
+        self.assertIn('dedicated lifecycle', str(patch_rel.data['status']))
 
         form.refresh_from_db()
-        self.assertFalse(form.is_active)
-        self.assertFalse(form.results_released)
+        self.assertEqual(form.status, EvaluationForm.Status.DRAFT)
         self.assertFalse(
             AuditLog.objects.filter(
                 organization_id=self.org,

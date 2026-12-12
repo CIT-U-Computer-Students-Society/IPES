@@ -146,19 +146,34 @@ class AccomplishmentUpdateSerializer(serializers.ModelSerializer):
                     )
                 }
             )
+        if current_status == 'Rejected':
+            validated_data['status'] = 'Pending'
+            validated_data['verified_by'] = None
+            validated_data['comments'] = None
         return super().update(instance, validated_data)
 
 
 class AccomplishmentVerifySerializer(serializers.Serializer):
     """Serializer for verifying/rejecting accomplishments"""
     status = serializers.ChoiceField(choices=['Verified', 'Rejected'])
-    comments = serializers.CharField(required=False, allow_blank=True, max_length=500)
-    
+    comments = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True, max_length=500
+    )
+
     def validate_status(self, value):
         """Ensure only verification status changes"""
         if value not in ['Verified', 'Rejected']:
             raise serializers.ValidationError('Status must be Verified or Rejected')
         return value
+
+    def validate(self, attrs):
+        if attrs.get('status') == 'Rejected':
+            comments = attrs.get('comments')
+            if not comments or not str(comments).strip():
+                raise serializers.ValidationError({
+                    'comments': 'A rejection reason is required.',
+                })
+        return attrs
 
 
 class AccomplishmentSummarySerializer(serializers.Serializer):

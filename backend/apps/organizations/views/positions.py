@@ -2,6 +2,7 @@
 PositionType ViewSet.
 """
 
+from django.db import transaction
 from rest_framework import viewsets, permissions
 from rest_framework.exceptions import ValidationError
 
@@ -57,9 +58,11 @@ class PositionTypeViewSet(viewsets.ModelViewSet):
                 fields=','.join(changed_fields),
             )
 
+    @transaction.atomic
     def perform_destroy(self, instance):
+        locked = PositionType.objects.select_for_update().get(pk=instance.pk)
         if Membership.objects.filter(
-            position_id=instance, is_active=True,
+            position_id=locked, is_active=True,
         ).exists():
             raise ValidationError({
                 'error': (
@@ -68,13 +71,13 @@ class PositionTypeViewSet(viewsets.ModelViewSet):
                 ),
             })
 
-        instance.is_active = False
-        instance.save()
+        locked.is_active = False
+        locked.save(update_fields=['is_active'])
         log_action(
             self.request.user,
             AuditActions.POSITION_DEACTIVATED,
             self.request,
-            organization_id=instance.organization_id_id,
-            position_id=instance.pk,
-            name=instance.name,
+            organization_id=locked.organization_id_id,
+            position_id=locked.pk,
+            name=locked.name,
         )

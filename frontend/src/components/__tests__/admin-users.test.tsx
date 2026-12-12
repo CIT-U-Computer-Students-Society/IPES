@@ -10,17 +10,21 @@ import type { User } from '@/hooks/useUsers';
 
 let mockUsersState: User[] = [];
 
-vi.mock('@/hooks/useUsers', () => ({
-  useCurrentUser: () => ({
-    data: { id: 1, email: 'admin@cit.edu', first_name: 'Admin', last_name: 'User', memberships: [] },
-  }),
-  useUsers: () => ({
-    data: mockUsersState,
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
-}));
+vi.mock('@/hooks/useUsers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useUsers')>();
+  return {
+    ...actual,
+    useCurrentUser: () => ({
+      data: { id: 1, email: 'admin@cit.edu', first_name: 'Admin', last_name: 'User', memberships: [] },
+    }),
+    useUsers: () => ({
+      data: mockUsersState,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }),
+  };
+});
 
 vi.mock('@/hooks/useOrganizations', () => ({
   useOrganizationUnits: () => ({

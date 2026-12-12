@@ -4,12 +4,14 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { useOrganizationState } from '@/contexts/OrganizationContext';
 import type { Response } from './types';
 
 // Fetch responses for an assignment
 export const useAssignmentResponses = (assignmentId: number) => {
+  const { activeOrganizationId } = useOrganizationState();
   return useQuery({
-    queryKey: ['responses', 'by_assignment', assignmentId],
+    queryKey: ['responses', activeOrganizationId, 'by_assignment', assignmentId],
     queryFn: async () => {
       const response = await api.get(`/responses/?assignment_id=${assignmentId}`);
       const data = await response.json() as { results: Response[] } | Response[];
@@ -28,10 +30,9 @@ export const useSaveDraftResponses = () => {
       const response = await api.post(`/responses/bulk_create/`, data);
       return response.json() as Promise<Response[]>;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['responses', 'by_assignment', variables.assignment_id] });
-      queryClient.invalidateQueries({ queryKey: ['assignments', variables.assignment_id] });
-      queryClient.invalidateQueries({ queryKey: ['assignments', 'my_pending'] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['responses'] });
+      queryClient.invalidateQueries({ queryKey: ['assignments'] });
     },
   });
 };

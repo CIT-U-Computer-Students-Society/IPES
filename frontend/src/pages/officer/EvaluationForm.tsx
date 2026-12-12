@@ -1,13 +1,11 @@
 import { formatApiError } from "@/lib/api";
-import { useState } from "react";
+import { useEffect, useReducer } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, User, Trophy, Save, Send, Clock, ChevronRight, AlertCircle, Building2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupCard } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { toast as sonnerToast } from "@/lib/notifications";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,10 +25,14 @@ import {
   useAssignmentResponses,
   useSubmitEvaluation,
   useSaveDraftResponses,
-  type Question
+  type Question,
 } from "@/hooks/useEvaluations";
 import { useEvaluateeProfile } from "@/hooks/usePortfolio";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
+import {
+  evaluationFormReducer,
+  initialEvaluationFormState,
+} from "./evaluationFormReducer";
 
 // Generate rating label ranges dynamically based on max value
 const getRatingContext = (min: number | undefined, max: number | undefined) => {
@@ -41,13 +43,13 @@ const getRatingContext = (min: number | undefined, max: number | undefined) => {
   if (range <= 5) {
     return Array.from({ length: range + 1 }).map((_, i) => ({
       value: String(minVal + i),
-      label: i === 0 ? "Poor" : (i === range ? "Excellent" : "")
+      label: i === 0 ? "Poor" : (i === range ? "Excellent" : ""),
     }));
   }
 
   return Array.from({ length: range + 1 }).map((_, i) => ({
     value: String(minVal + i),
-    label: ""
+    label: "",
   }));
 };
 
@@ -68,8 +70,8 @@ const EvaluationForm = () => {
   // API Hooks
   const { data: assignment, isLoading: aLoading, error: aError } = useAssignment(Number(id));
   const { data: form } = useForm(assignment?.form_id || 0);
-  const { data: questions, isLoading: qLoading } = useFormQuestions(assignment?.form_id || 0);
-  const { data: responses, isLoading: rLoading } = useAssignmentResponses(Number(id));
+  const { data: questions, isLoading: qLoading, error: qError } = useFormQuestions(assignment?.form_id || 0);
+  const { data: responses, isLoading: rLoading, error: rError } = useAssignmentResponses(Number(id));
 
   const isSelfEval = assignment ? assignment.evaluatee_id === assignment.evaluator_id : false;
   const { data: evaluateeProfile, isLoading: profileLoading } = useEvaluateeProfile(
@@ -80,40 +82,16 @@ const EvaluationForm = () => {
   const submitMutation = useSubmitEvaluation();
   const draftMutation = useSaveDraftResponses();
 
-  const [currentSection, setCurrentSection] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [textAnswers, setTextAnswers] = useState<Record<number, string>>({});
-  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
-  const [initializedAssignmentId, setInitializedAssignmentId] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(evaluationFormReducer, initialEvaluationFormState);
 
-  // Sync incoming responses initially
-  if (id && responses && questions && initializedAssignmentId !== id) {
-      const initialAnswers: Record<number, string> = {};
-      const initialTexts: Record<number, string> = {};
+  useEffect(() => {
+    if (id && responses && questions && state.assignmentId !== id) {
+      dispatch({ type: "HYDRATE", assignmentId: id, responses });
+    }
+  }, [id, responses, questions, state.assignmentId]);
 
-      responses.forEach((r) => {
-        if (r.score_value !== null && r.score_value !== undefined) {
-          initialAnswers[r.question_id] = String(r.score_value);
-        }
-        if (r.text) {
-          initialTexts[r.question_id] = r.text;
-        }
-      });
-      setAnswers(initialAnswers);
-      setTextAnswers(initialTexts);
-      setInitializedAssignmentId(id);
-  }
-
-  // Loading and Error States
-  if (aLoading || qLoading || rLoading || !assignment || !questions) {
-    return (
-      <div className="max-w-3xl mx-auto p-12 text-center text-muted-foreground animate-pulse">
-        Loading evaluation data...
-      </div>
-    );
-  }
-
-  if (aError) {
+  // Check error states BEFORE the loading / missing-data fallback so errors are reachable.
+  if (aError || qError || rError) {
     return (
       <div className="max-w-3xl mx-auto p-12 text-center text-destructive">
         <AlertCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -126,54 +104,67 @@ const EvaluationForm = () => {
     );
   }
 
+  if (aLoading || qLoading || rLoading || !assignment || !questions) {
+    return (
+      <div className="max-w-3xl mx-auto p-12 text-center text-muted-foreground animate-pulse">
+        Loading evaluation data...
+      </div>
+    );
+  }
+
   const isCompleted = assignment.status === 'Completed';
+  const isCancelled = assignment.status === 'Cancelled';
   const isClosed = Boolean(
     assignment.is_closed ?? (
-      assignment.form_is_active === false ||
-      assignment.form_results_released === true ||
-      (form && (!form.is_active || form.results_released || form.is_deleted))
+      (assignment.form_status && assignment.form_status !== 'Active') ||
+      (form && (form.status !== 'Active' || form.is_deleted))
     )
   );
-  const isReadOnly = isCompleted || isClosed;
+  const isReadOnly = isCompleted || isClosed || isCancelled;
 
   const sections = [
     { name: "Evaluatee Info", questions: [] as Question[] },
-    { name: "Evaluation Questions", questions: questions },
+    { name: "Evaluation Questions", questions },
   ];
 
-  const answeredCount = Object.keys(answers).length +
-    Object.keys(textAnswers).filter(id => textAnswers[Number(id)]?.trim() !== "").length;
+  const answeredCount = Object.keys(state.answers).length +
+    Object.keys(state.textAnswers).filter(qid => state.textAnswers[Number(qid)]?.trim() !== "").length;
   const totalQuestions = questions.length;
   const progressPercentage = totalQuestions === 0 ? 0 : Math.min(100, (answeredCount / totalQuestions) * 100);
 
   const handleRatingChange = (questionId: number, value: string) => {
     if (isReadOnly) return;
-    setAnswers(prev => ({ ...prev, [questionId]: value }));
+    dispatch({ type: "SET_RATING", questionId, value });
   };
 
   const handleTextChange = (questionId: number, value: string) => {
     if (isReadOnly) return;
-    setTextAnswers(prev => ({ ...prev, [questionId]: value }));
+    dispatch({ type: "SET_TEXT", questionId, value });
   };
 
   const formatPayload = () => {
     return questions.map((q) => {
       const resp: { question_id: number; score_value?: number; text?: string } = { question_id: q.id };
-      if (answers[q.id]) {
-        resp.score_value = Number(answers[q.id]);
+      if (state.answers[q.id] !== undefined && state.answers[q.id] !== "") {
+        resp.score_value = Number(state.answers[q.id]);
       }
-      if (textAnswers[q.id]) {
-        resp.text = textAnswers[q.id];
+      const textValue = state.textAnswers[q.id];
+      if (textValue !== undefined && textValue !== "") {
+        resp.text = textValue;
+      } else if (state.savedTextQuestionIds.includes(q.id) && textValue === "") {
+        // Explicitly send empty text so previously saved optional text responses clear.
+        resp.text = "";
       }
       return resp;
     }).filter(r => r.score_value !== undefined || r.text !== undefined);
   };
 
   const handleSaveDraft = async () => {
+    if (isReadOnly) return;
     try {
       await draftMutation.mutateAsync({
         assignment_id: Number(id),
-        responses: formatPayload()
+        responses: formatPayload(),
       });
       toast({
         title: "Draft Saved",
@@ -183,34 +174,33 @@ const EvaluationForm = () => {
       toast({
         title: "Error Saving Draft",
         description: formatApiError(err),
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
 
   const handleSubmit = async () => {
+    if (isReadOnly || submitMutation.isPending) return;
     // Front-end requirement checks before hitting the API
     const missingRequired = questions.find((q) => {
       if (q.is_required) {
-        const hasScore = answers[q.id] !== undefined;
-        const hasText = textAnswers[q.id] && textAnswers[q.id].trim() !== "";
+        const hasScore = state.answers[q.id] !== undefined && state.answers[q.id] !== "";
+        const hasText = Boolean(state.textAnswers[q.id] && state.textAnswers[q.id].trim() !== "");
 
-        if (q.input_type === 'rating' || q.input_type === 'number') {
+        if (q.input_type === 'rating' || q.input_type === 'number' || q.input_type === 'dropdown') {
           return !hasScore;
         }
-        if (q.input_type === 'text' || q.input_type === 'textarea') {
-          return !hasText;
-        }
+        return !hasText;
       }
       return false;
     });
 
     if (missingRequired) {
-      setShowSubmitDialog(false);
+      dispatch({ type: "CLOSE_SUBMIT_DIALOG" });
       toast({
         title: "Missing Required Fields",
         description: `Please answer question #${missingRequired.order}: "${missingRequired.text}"`,
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -218,27 +208,26 @@ const EvaluationForm = () => {
     try {
       await submitMutation.mutateAsync({
         id: Number(id),
-        data: { responses: formatPayload() }
+        data: { responses: formatPayload() },
       });
 
       toast({
         title: "Evaluation Submitted",
         description: "Thank you for completing this peer evaluation.",
       });
-      setShowSubmitDialog(false);
+      dispatch({ type: "CLOSE_SUBMIT_DIALOG" });
       navigate(`${basePath}evaluations`);
     } catch (err) {
       toast({
         title: "Submission Error",
         description: formatApiError(err),
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
 
   const renderSection = () => {
-    if (currentSection === 0) {
-      // Self-evaluation: simplified view
+    if (state.currentSection === 0) {
       if (isSelfEval) {
         return (
           <div className="space-y-6">
@@ -265,7 +254,6 @@ const EvaluationForm = () => {
         );
       }
 
-      // Peer evaluation: rich evaluatee info
       return (
         <div className="space-y-5">
           {/* Identity card */}
@@ -355,8 +343,7 @@ const EvaluationForm = () => {
       );
     }
 
-
-    const sectionQuestions = sections[currentSection].questions;
+    const sectionQuestions = sections[state.currentSection].questions;
     return (
       <div className="space-y-8">
         {sectionQuestions.map((q) => (
@@ -368,31 +355,31 @@ const EvaluationForm = () => {
             {q.input_type === 'rating' || q.input_type === 'number' ? (
               <RadioGroup
                 aria-label={q.text}
-                value={answers[q.id] || ""}
+                value={state.answers[q.id] || ""}
                 onValueChange={(value) => handleRatingChange(q.id, value)}
                 className="flex flex-wrap gap-2"
-                disabled={isCompleted}
+                disabled={isReadOnly}
               >
                 {getRatingContext(q.min_value, q.max_value).map((rating) => (
-                    <RadioGroupCard
-                      key={rating.value}
-                      value={rating.value}
-                      id={`q${q.id}-${rating.value}`}
-                      className="flex-1 min-w-[60px]"
-                      disabled={isCompleted}
-                    >
-                      <span className="text-lg font-semibold">{rating.value}</span>
-                      {rating.label && <span className="text-xs text-muted-foreground mt-1">{rating.label}</span>}
-                    </RadioGroupCard>
+                  <RadioGroupCard
+                    key={rating.value}
+                    value={rating.value}
+                    id={`q${q.id}-${rating.value}`}
+                    className="flex-1 min-w-[60px]"
+                    disabled={isReadOnly}
+                  >
+                    <span className="text-lg font-semibold">{rating.value}</span>
+                    {rating.label && <span className="text-xs text-muted-foreground mt-1">{rating.label}</span>}
+                  </RadioGroupCard>
                 ))}
               </RadioGroup>
             ) : (
               <Textarea
-                value={textAnswers[q.id] || ""}
+                value={state.textAnswers[q.id] || ""}
                 onChange={(e) => handleTextChange(q.id, e.target.value)}
                 placeholder="Elaborate here..."
                 className="min-h-[100px]"
-                disabled={isCompleted}
+                disabled={isReadOnly}
               />
             )}
 
@@ -418,6 +405,9 @@ const EvaluationForm = () => {
           {isCompleted && (
             <span className="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded border border-green-200 uppercase tracking-wider font-bold">Completed</span>
           )}
+          {!isCompleted && isClosed && (
+            <span className="bg-muted text-muted-foreground text-xs px-2 py-0.5 rounded border border-border uppercase tracking-wider font-bold">Closed</span>
+          )}
         </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
           <Clock className="w-4 h-4" />
@@ -438,8 +428,8 @@ const EvaluationForm = () => {
           {sections.map((section, index) => (
             <button
               key={index}
-              onClick={() => setCurrentSection(index)}
-              className={`px-3 py-1.5 rounded-md text-sm whitespace-nowrap transition-colors ${currentSection === index
+              onClick={() => dispatch({ type: "SET_SECTION", section: index })}
+              className={`px-3 py-1.5 rounded-md text-sm whitespace-nowrap transition-colors ${state.currentSection === index
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
@@ -453,7 +443,7 @@ const EvaluationForm = () => {
       {/* Content */}
       <div className="bg-card rounded-xl border border-border p-6 mb-6">
         <h2 className="text-lg font-medium text-foreground mb-6">
-          {sections[currentSection].name}
+          {sections[state.currentSection].name}
         </h2>
         {renderSection()}
       </div>
@@ -462,8 +452,8 @@ const EvaluationForm = () => {
       <div className="flex items-center justify-between">
         <Button
           variant="outline"
-          onClick={() => setCurrentSection(Math.max(0, currentSection - 1))}
-          disabled={currentSection === 0}
+          onClick={() => dispatch({ type: "SET_SECTION", section: Math.max(0, state.currentSection - 1) })}
+          disabled={state.currentSection === 0}
         >
           Previous
         </Button>
@@ -476,15 +466,18 @@ const EvaluationForm = () => {
             </Button>
           )}
 
-          {currentSection === sections.length - 1 ? (
+          {state.currentSection === sections.length - 1 ? (
             !isReadOnly && (
-              <Button onClick={() => setShowSubmitDialog(true)} disabled={submitMutation.isPending}>
+              <Button
+                onClick={() => dispatch({ type: "OPEN_SUBMIT_DIALOG" })}
+                disabled={submitMutation.isPending}
+              >
                 <Send className="w-4 h-4 mr-2" />
                 Submit
               </Button>
             )
           ) : (
-            <Button onClick={() => setCurrentSection(currentSection + 1)}>
+            <Button onClick={() => dispatch({ type: "SET_SECTION", section: state.currentSection + 1 })}>
               Next
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
@@ -493,7 +486,13 @@ const EvaluationForm = () => {
       </div>
 
       {/* Submit confirmation dialog */}
-      <Dialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
+      <Dialog
+        open={state.showSubmitDialog}
+        onOpenChange={(open) => {
+          if (open) dispatch({ type: "OPEN_SUBMIT_DIALOG" });
+          else if (!submitMutation.isPending) dispatch({ type: "CLOSE_SUBMIT_DIALOG" });
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Submit Evaluation?</DialogTitle>
@@ -503,11 +502,15 @@ const EvaluationForm = () => {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSubmitDialog(false)}>
+            <Button
+              variant="outline"
+              onClick={() => dispatch({ type: "CLOSE_SUBMIT_DIALOG" })}
+              disabled={submitMutation.isPending}
+            >
               Cancel
             </Button>
-            <Button onClick={handleSubmit}>
-              Confirm Submit
+            <Button onClick={handleSubmit} disabled={submitMutation.isPending}>
+              {submitMutation.isPending ? "Submitting..." : "Confirm Submit"}
             </Button>
           </DialogFooter>
         </DialogContent>

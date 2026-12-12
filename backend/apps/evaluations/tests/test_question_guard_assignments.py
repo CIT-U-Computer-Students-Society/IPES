@@ -91,8 +91,7 @@ class QuestionGuardAssignmentTests(APITestCase):
             title='Questionless Active Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=False,
+            status=EvaluationForm.Status.ACTIVE,
             is_deleted=False,
         )
 
@@ -170,8 +169,17 @@ class QuestionGuardAssignmentTests(APITestCase):
             is_active=True,
         )
 
-        # Delete the question via the API endpoint
+        # Deleting the last question of an Active form is blocked
         url = reverse('questions-detail', kwargs={'pk': question.pk})
+        resp = self.client.delete(url)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(self.form.questions.exists())
+
+        # Deactivating first allows deleting the last question
+        deact = self.client.post(
+            reverse('forms-deactivate', kwargs={'pk': self.form.pk})
+        )
+        self.assertEqual(deact.status_code, status.HTTP_200_OK)
         resp = self.client.delete(url)
         self.assertEqual(resp.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(self.form.questions.exists())

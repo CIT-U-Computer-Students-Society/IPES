@@ -47,8 +47,11 @@ class OrganizationUnit(RelatedOrganizationModel):
     is_active = models.BooleanField(default=True)
 
     def clean(self):
-        if self.type_id_id and self.organization_id_id and self.type_id.organization_id_id != self.organization_id_id:
-            raise ValidationError({'type_id': 'Unit type must belong to the same organization.'})
+        if self.type_id_id and self.organization_id_id:
+            if self.type_id.organization_id_id != self.organization_id_id:
+                raise ValidationError({'type_id': 'Unit type must belong to the same organization.'})
+            if self.is_active and not self.type_id.is_active:
+                raise ValidationError({'type_id': 'Unit type must be active.'})
 
 class PositionType(models.Model):
     organization_id = models.ForeignKey(Organization, on_delete=models.CASCADE)

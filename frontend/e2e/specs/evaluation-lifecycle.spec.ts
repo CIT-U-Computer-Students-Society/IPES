@@ -23,7 +23,7 @@ test('S02 create a questionnaire, activate it and generate unique assignments @c
   const first = await evidence('generated', { formCount: 1, questions: 1, pairs: 6 });
   expect(first.forms).toHaveLength(1);
   expect(first.questions).toHaveLength(1);
-  expect(first.forms[0].is_active).toBe(true);
+  expect(first.forms[0].status).toBe('Active');
   expect(first.assignments).toHaveLength(6);
   expect(new Set(first.assignments.map(row => row.evaluator_id_id + ':' + row.evaluatee_id_id)).size).toBe(6);
   expect(first.assignments.every(row => row.evaluator_id_id !== row.evaluatee_id_id)).toBe(true);
@@ -75,9 +75,8 @@ test('S04 release a submitted evaluation and show the member aggregate @core', a
   await page.getByRole('menuitem', { name: 'Release Results', exact: true }).click();
   await page.getByRole('button', { name: 'Yes, Release Results', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const data = await evidence('released', { resultsReleased: true, active: false, totalScore: 3.5 });
-  expect(data.forms[0].results_released).toBe(true);
-  expect(data.forms[0].is_active).toBe(false);
+  const data = await evidence('released', { status: 'Released', totalScore: 3.5 });
+  expect(data.forms[0].status).toBe('Released');
   expect(data.assignments[0].total_score).toBeCloseTo(3.5, 8);
   expect(data.audit.length).toBeGreaterThan(0);
   await signOut(page);

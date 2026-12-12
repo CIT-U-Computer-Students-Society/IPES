@@ -89,7 +89,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
 
     // 2. Type draft comment for Item A
     const textarea = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Drafted feedback meant only for Alice' } });
     expect(textarea.value).toBe('Drafted feedback meant only for Alice');
@@ -104,19 +104,22 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
 
     // 5. Ensure textarea is reset to empty string, not Alice's comment
     const textareaB = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     expect(textareaB.value).toBe('');
 
-    // 6. Click Reject on Item B
+    // 6. Reject requires a non-empty reason; Verify sends empty comments (not Alice's notes)
     const rejectButton = screen.getByRole('button', { name: /reject/i });
-    fireEvent.click(rejectButton);
+    expect(rejectButton).toBeDisabled();
+
+    const verifyButton = screen.getByRole('button', { name: /verify/i });
+    fireEvent.click(verifyButton);
 
     // 7. Verify mutation was called with item B id and empty comments
     expect(mockMutateAsync).toHaveBeenCalledWith({
       id: itemB.id,
       data: {
-        status: 'Rejected',
+        status: 'Verified',
         comments: '',
       },
     });
@@ -131,7 +134,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     // Open Item A
     fireEvent.click(eyeButtons[0]);
     const textarea = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Unsaved notes that should clear' } });
 
@@ -142,7 +145,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     // Re-open Item A
     fireEvent.click(eyeButtons[0]);
     const textareaReopened = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     expect(textareaReopened.value).toBe('');
   });
@@ -156,7 +159,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
 
     fireEvent.click(eyeButtons[0]);
     const textarea = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Detailed rejection notes to retry' } });
 
@@ -179,7 +182,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
 
     fireEvent.click(eyeButtons[0]);
     const textarea = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Approved with honors' } });
 
@@ -199,7 +202,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     // Re-opening Item B has empty notes
     fireEvent.click(eyeButtons[1]);
     const textareaB = screen.getByPlaceholderText(
-      'Add any notes about this accomplishment...'
+      'Add verification notes or a reason for rejection...'
     ) as HTMLTextAreaElement;
     expect(textareaB.value).toBe('');
   });

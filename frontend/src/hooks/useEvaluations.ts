@@ -7,7 +7,9 @@
 
 // Types
 export type {
+  EvaluationFormStatus,
   Question,
+  QuestionSyncItem,
   EvaluationForm,
   Response,
   EvaluationAssignment,
@@ -23,6 +25,7 @@ export {
   useForm,
   useFormQuestions,
   useFormCompletedCount,
+  useSyncFormQuestions,
   useActivateForm,
   useDeactivateForm,
   useReleaseResults,

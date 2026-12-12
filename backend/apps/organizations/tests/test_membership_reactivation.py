@@ -222,8 +222,7 @@ class MembershipReactivationTests(TestCase):
             description='Peer review form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=False,
+            status=EvaluationForm.Status.ACTIVE,
         )
         Question.objects.create(
             form_id=form, text='Rate performance', input_type='rating',

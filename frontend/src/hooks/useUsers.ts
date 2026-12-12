@@ -174,15 +174,29 @@ export const useUpdateCurrentUser = () => {
   });
 };
 
+// Resolve a user's primary membership for a given organization, preferring
+// Admin over Member when a user holds multiple positional memberships.
+export const resolveOrgPrimaryMembership = (
+  memberships: Membership[] | undefined,
+  organizationId: number | null | undefined
+): Membership | null => {
+  if (!memberships || !organizationId) return null;
+  const orgMemberships = memberships.filter(
+    (m) => m.organization_id === organizationId && m.is_active !== false
+  );
+  if (orgMemberships.length === 0) return null;
+  return orgMemberships.find((m) => m.role === 'Admin') ?? orgMemberships[0];
+};
+
 // Get current user's membership for active organization
 export const useCurrentMembership = () => {
   const { data: currentUser, ...rest } = useCurrentUser();
   const { activeOrganizationId } = useOrganizationState();
 
-  const currentMembership = useMemo(() => {
-    if (!currentUser?.memberships || !activeOrganizationId) return null;
-    return currentUser.memberships.find(m => m.organization_id === activeOrganizationId) || null;
-  }, [currentUser, activeOrganizationId]);
+  const currentMembership = useMemo(
+    () => resolveOrgPrimaryMembership(currentUser?.memberships, activeOrganizationId),
+    [currentUser, activeOrganizationId]
+  );
 
   return {
     ...rest,

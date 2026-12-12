@@ -224,9 +224,16 @@ class AnswerIntegrityTests(EvaluationFixtures, APITestCase):
         self.assertEqual(AuditLog.objects.count(), 1)
 
     def test_inactive_deleted_and_released_forms_reject_writes(self):
-        for flags, expected in (({'is_active': False}, 400), ({'is_deleted': True}, 404), ({'results_released': True}, 400)):
+        for flags, expected in (
+            ({'status': EvaluationForm.Status.DRAFT}, 400),
+            ({'is_deleted': True, 'status': EvaluationForm.Status.DRAFT}, 404),
+            ({'status': EvaluationForm.Status.RELEASED}, 400),
+        ):
             with self.subTest(flags=flags):
-                EvaluationForm.objects.filter(pk=self.form.pk).update(is_active=True, is_deleted=False, results_released=False)
+                EvaluationForm.objects.filter(pk=self.form.pk).update(
+                    status=EvaluationForm.Status.ACTIVE,
+                    is_deleted=False,
+                )
                 EvaluationForm.objects.filter(pk=self.form.pk).update(**flags)
                 self.assertEqual(self.draft([self.answer(3)]).status_code, expected)
                 self.assertEqual(self.submit([self.answer(3)]).status_code, expected)
@@ -295,7 +302,9 @@ class AnswerIntegrityTests(EvaluationFixtures, APITestCase):
     def test_large_weights_remain_finite_in_released_performance(self):
         Question.objects.filter(pk=self.question.pk).update(weight=1e308)
         self.assertEqual(self.submit([self.answer(3)]).status_code, 200)
-        EvaluationForm.objects.filter(pk=self.form.pk).update(results_released=True, is_active=False)
+        EvaluationForm.objects.filter(pk=self.form.pk).update(
+            status=EvaluationForm.Status.RELEASED
+        )
         self.client.force_authenticate(self.evaluatee)
         response = self.client.get(reverse('assignments-my-performance'))
         self.assertEqual(response.status_code, 200)

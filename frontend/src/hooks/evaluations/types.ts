@@ -2,6 +2,8 @@
  * Evaluation domain types.
  */
 
+export type EvaluationFormStatus = 'Draft' | 'Active' | 'Released';
+
 // Evaluation Form types
 export interface Question {
   id: number;
@@ -16,6 +18,17 @@ export interface Question {
   options?: string[]; // For dropdown/checkbox types
 }
 
+export interface QuestionSyncItem {
+  id?: number;
+  text: string;
+  input_type: Question['input_type'];
+  order: number;
+  weight?: number | null;
+  is_required?: boolean;
+  min_value?: number | null;
+  max_value?: number | null;
+}
+
 export interface EvaluationForm {
   id: number;
   organization_id: number;
@@ -24,9 +37,8 @@ export interface EvaluationForm {
   start_date: string;
   end_date: string;
   created_by: number;
-  is_active: boolean;
+  status: EvaluationFormStatus;
   is_deleted: boolean;
-  results_released: boolean;
   questions?: Question[];
   created_at: string;
   updated_at: string;
@@ -51,10 +63,9 @@ export interface EvaluationAssignment {
   evaluatee_name?: string;
   form_id: number;
   form_title?: string;
-  form_is_active?: boolean;
-  form_results_released?: boolean;
+  form_status?: EvaluationFormStatus;
   is_closed?: boolean;
-  status: 'Pending' | 'In Progress' | 'Completed';
+  status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled';
   submitted_at?: string;
   total_score?: number;
   responses?: Response[];

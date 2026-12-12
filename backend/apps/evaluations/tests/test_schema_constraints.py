@@ -7,6 +7,7 @@ from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
+from django.utils import timezone
 
 from apps.evaluations.models import AssignmentRule, EvaluationAssignment, EvaluationForm, Question, Response
 from apps.evaluations.serializers import QuestionSerializer, EvaluationFormSerializer
@@ -82,7 +83,8 @@ class SchemaConstraintTests(EvaluationFixtures, TestCase):
             user_id=self.evaluator, organization_id=self.org, title='Work', description='', type='Project', date_completed='2026-01-01T00:00:00Z',
         )
         cases = (
-            (EvaluationAssignment.objects.filter(pk=self.assignment.pk), 'status', ['Pending', 'In Progress', 'Completed']),
+            (EvaluationForm.objects.filter(pk=self.form.pk), 'status', ['Draft', 'Active', 'Released']),
+            (EvaluationAssignment.objects.filter(pk=self.assignment.pk), 'status', ['Pending', 'In Progress', 'Completed', 'Cancelled']),
             (JoinRequest.objects.filter(pk=request.pk), 'status', ['Pending', 'Approved', 'Rejected']),
             (Accomplishment.objects.filter(pk=accomplishment.pk), 'status', ['Pending', 'Verified', 'Rejected']),
             (OrganizationRole.objects.filter(user=self.admin), 'role', ['Admin', 'Member']),
@@ -92,7 +94,8 @@ class SchemaConstraintTests(EvaluationFixtures, TestCase):
             for value in [*allowed, '', 'invalid', allowed[0].lower()]:
                 with self.subTest(model=queryset.model.__name__, value=value):
                     if value in allowed:
-                        queryset.update(**{field: value})
+                        extra = {'submitted_at': timezone.now()} if (queryset.model is EvaluationAssignment and value == 'Completed') else {}
+                        queryset.update(**{field: value, **extra})
                     else:
                         self.assert_database_rejects(queryset, **{field: value})
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 interface RegisterResponse {
     user: {
@@ -77,12 +77,12 @@ const Register = () => {
             console.error('Registration error:', err);
             let errorMsg = "";
 
-            if (typeof err === 'object' && err !== null && 'name' in err && (err as { name: string }).name === 'ApiError' && 'data' in err) {
-                const errorData = (err as { data: Record<string, unknown> }).data;
+            if (err instanceof ApiError && err.data && typeof err.data === 'object') {
+                const errorData = err.data as Record<string, unknown>;
+                let hasFieldErrors = false;
 
                 if (errorData.errors && typeof errorData.errors === 'object') {
                     const newFieldErrors: Record<string, string[]> = {};
-                    let hasFieldErrors = false;
 
                     Object.entries(errorData.errors as Record<string, unknown>).forEach(([field, msgs]) => {
                         if (field === 'non_field_errors') {
@@ -99,7 +99,7 @@ const Register = () => {
                     }
                 }
 
-                if (!errorMsg && !Object.keys(fieldErrors).length) {
+                if (!errorMsg && !hasFieldErrors) {
                     errorMsg = (errorData.message as string) || "Registration failed";
                 }
             } else if (err instanceof Error) {

@@ -4,6 +4,7 @@ Regression tests: closed evaluation forms excluded from my_pending (#237).
 
 from datetime import date
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -55,8 +56,7 @@ class PendingQueueClosedFormsTests(APITestCase):
             title='Active Term Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=False,
+            status=EvaluationForm.Status.ACTIVE,
             is_deleted=False,
         )
         self.active_question = Question.objects.create(
@@ -69,14 +69,13 @@ class PendingQueueClosedFormsTests(APITestCase):
             max_value=5,
         )
 
-        # Inactive / Closed form
+        # Inactive / Draft form
         self.inactive_form = EvaluationForm.objects.create(
             organization_id=self.org,
             title='Inactive Closed Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=False,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
             is_deleted=False,
         )
         self.inactive_question = Question.objects.create(
@@ -95,8 +94,7 @@ class PendingQueueClosedFormsTests(APITestCase):
             title='Released Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=True,
+            status=EvaluationForm.Status.RELEASED,
             is_deleted=False,
         )
         self.released_question = Question.objects.create(
@@ -115,8 +113,7 @@ class PendingQueueClosedFormsTests(APITestCase):
             title='Deleted Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=False,
+            status=EvaluationForm.Status.DRAFT,
             is_deleted=True,
         )
 
@@ -164,8 +161,7 @@ class PendingQueueClosedFormsTests(APITestCase):
         active_item = next(
             item for item in resp.data if item['id'] == self.assign_active.id
         )
-        self.assertTrue(active_item['form_is_active'])
-        self.assertFalse(active_item['form_results_released'])
+        self.assertEqual(active_item['form_status'], EvaluationForm.Status.ACTIVE)
         self.assertFalse(active_item['is_closed'])
 
     def test_history_list_includes_closed_forms(self):
@@ -192,6 +188,7 @@ class PendingQueueClosedFormsTests(APITestCase):
     def test_my_completed_preserves_completed_assignments(self):
         """my_completed includes completed evaluations even on closed forms."""
         self.assign_inactive.status = 'Completed'
+        self.assign_inactive.submitted_at = timezone.now()
         self.assign_inactive.total_score = 4.5
         self.assign_inactive.save()
 

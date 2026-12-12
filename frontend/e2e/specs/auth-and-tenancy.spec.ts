@@ -44,5 +44,5 @@ test('S06 tenant selection and denied evaluation mutations preserve foreign rows
   const afterForeign = await snapshot(fixture.foreignOrganization.id);
   expect({ ...afterForeign, capturedAt: '' }).toEqual({ ...beforeForeign, capturedAt: '' });
   const main = await evidence('tenant-denial', { foreignRowsUnchanged: true, deniedStatus: denied.status() });
-  expect(main.forms[0].is_active).toBe(true);
+  expect(main.forms[0].status).toBe('Active');
 });

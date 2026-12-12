@@ -1,6 +1,7 @@
 from datetime import date
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -158,8 +159,7 @@ class AssignmentGeneratorEligibilityTests(TestCase):
             description='Peer review',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
-            is_active=True,
-            results_released=False,
+            status=EvaluationForm.Status.ACTIVE,
         )
         Question.objects.create(
             form_id=cls.form,
@@ -258,6 +258,7 @@ class AssignmentGeneratorEligibilityTests(TestCase):
             evaluator_id=self.user_active1,
             evaluatee_id=self.user_active2,
             status='Completed',
+            submitted_at=timezone.now(),
         )
 
         # Deactivate user_active1's role

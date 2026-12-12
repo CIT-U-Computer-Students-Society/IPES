@@ -6,26 +6,60 @@ from math import isfinite
 from apps.organizations.models import Organization, RelatedOrganizationModel
 
 class EvaluationForm(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = 'Draft', 'Draft'
+        ACTIVE = 'Active', 'Active'
+        RELEASED = 'Released', 'Released'
+
     organization_id = models.ForeignKey(Organization, on_delete=models.CASCADE)
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True, default='')
     start_date = models.DateField()
     end_date = models.DateField()
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
-    is_active = models.BooleanField(default=True)
-    results_released = models.BooleanField(default=False)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
     is_deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        constraints = [models.CheckConstraint(
-            condition=models.Q(end_date__gte=models.F('start_date')), name='evaluation_form_valid_dates',
-        )]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end_date__gte=models.F('start_date')),
+                name='evaluation_form_valid_dates',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=['Draft', 'Active', 'Released']),
+                name='evaluation_form_status_valid',
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(is_deleted=True, status='Active'),
+                name='evaluation_form_deleted_not_active',
+            ),
+        ]
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == self.Status.ACTIVE and not self.is_deleted
+
+    @property
+    def is_released(self) -> bool:
+        return self.status == self.Status.RELEASED
 
     def clean(self):
+        errors = {}
         if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValidationError({'end_date': 'End date must be on or after start date.'})
+            errors['end_date'] = 'End date must be on or after start date.'
+        if self.status not in self.Status.values:
+            errors['status'] = 'Invalid form status.'
+        if self.is_deleted and self.status == self.Status.ACTIVE:
+            errors['status'] = 'Soft-deleted forms cannot remain active.'
+        if errors:
+            raise ValidationError(errors)
 
 class Question(models.Model):
     form_id = models.ForeignKey(EvaluationForm, on_delete=models.CASCADE, related_name='questions')
@@ -75,10 +109,20 @@ class Question(models.Model):
             raise ValidationError(errors)
 
 class EvaluationAssignment(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'Pending', 'Pending'
+        IN_PROGRESS = 'In Progress', 'In Progress'
+        COMPLETED = 'Completed', 'Completed'
+        CANCELLED = 'Cancelled', 'Cancelled'
+
     evaluator_id = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assignments_as_evaluator')
     evaluatee_id = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assignments_as_evaluatee')
     form_id = models.ForeignKey(EvaluationForm, on_delete=models.CASCADE)
-    status = models.CharField(max_length=50, default='Pending')
+    status = models.CharField(
+        max_length=50,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
     submitted_at = models.DateTimeField(null=True, blank=True)
     total_score = models.FloatField(null=True, blank=True)
 
@@ -89,9 +133,21 @@ class EvaluationAssignment(models.Model):
             models.Index(fields=['evaluatee_id', 'status', 'form_id'], name='assignment_received_idx'),
             models.Index(fields=['evaluator_id', 'status', '-id'], name='assignment_pending_idx'),
         ]
-        constraints = [models.CheckConstraint(
-            condition=models.Q(status__in=['Pending', 'In Progress', 'Completed']), name='assignment_status_valid',
-        )]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=['Pending', 'In Progress', 'Completed', 'Cancelled']
+                ),
+                name='assignment_status_valid',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(status='Completed', submitted_at__isnull=False)
+                    | ~models.Q(status='Completed')
+                ),
+                name='assignment_completed_has_submitted_at',
+            ),
+        ]
 
 class AssignmentRule(RelatedOrganizationModel):
     """Defines which groups should evaluate which groups for a given form."""

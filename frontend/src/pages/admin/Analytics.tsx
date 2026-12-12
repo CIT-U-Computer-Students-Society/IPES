@@ -7,7 +7,8 @@ import {
   Award,
   Download,
   Filter,
-  Loader2
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,24 +40,35 @@ import { useForms, useFormAnalytics, useExportFormAnalytics } from "@/hooks/useE
 import { toast } from "@/lib/notifications";
 
 const AdminAnalytics = () => {
-  const { data: forms, isLoading: isLoadingForms } = useForms(); // Fetch all forms for the org
+  const {
+    data: forms,
+    isLoading: isLoadingForms,
+    isError: isFormsError,
+    error: formsError,
+    refetch: refetchForms,
+  } = useForms(); // Fetch all forms for the org
   const [chosenFormId, setSelectedFormId] = useState<string>("all");
 
 
   const availableForms = (forms || []).filter(form => {
     // Hide soft-deleted forms
     if (form.is_deleted) return false;
-    // Hide draft forms (inactive and results not released)
-    if (!form.is_active && !form.results_released) return false;
-    return true;
+    // Hide draft forms
+    return form.status !== 'Draft';
   });
 
-  const defaultForm = availableForms.find(f => f.is_active) || availableForms[0];
+  const defaultForm = availableForms.find(f => f.status === 'Active') || availableForms[0];
   const selectedFormId = chosenFormId === "all" && defaultForm ? String(defaultForm.id) : chosenFormId;
 
-  const formIdToFetch = selectedFormId !== "all" ? parseInt(selectedFormId) : undefined;
+  const formIdToFetch = selectedFormId !== "all" ? parseInt(selectedFormId, 10) : undefined;
 
-  const { data: analyticsData, isLoading: isLoadingAnalytics } = useFormAnalytics(formIdToFetch);
+  const {
+    data: analyticsData,
+    isLoading: isLoadingAnalytics,
+    isError: isAnalyticsError,
+    error: analyticsError,
+    refetch: refetchAnalytics,
+  } = useFormAnalytics(formIdToFetch);
 
   const exportMutation = useExportFormAnalytics();
 
@@ -111,11 +123,11 @@ const AdminAnalytics = () => {
 
     // 0. Form Details Section
     csvContent += "FORM DETAILS\n";
-    csvContent += "title,description,created_at,end_date,is_active,results_released\n";
+    csvContent += "title,description,created_at,end_date,status\n";
     if (data.form_details) {
       const title = `"${(data.form_details.title || "").replace(/"/g, '""')}"`;
       const desc = `"${(data.form_details.description || "").replace(/"/g, '""')}"`;
-      csvContent += `${title},${desc},${data.form_details.created_at || ""},${data.form_details.end_date || ""},${data.form_details.is_active || false},${data.form_details.results_released || false}\n\n`;
+      csvContent += `${title},${desc},${data.form_details.created_at || ""},${data.form_details.end_date || ""},${data.form_details.status || ""}\n\n`;
     }
 
     // 1. Overview Section
@@ -197,7 +209,7 @@ const AdminAnalytics = () => {
             <SelectContent>
               {availableForms.map((form) => (
                 <SelectItem key={form.id} value={form.id.toString()}>
-                  {form.title} {form.is_active ? '(Active)' : '(Archived/Released)'}
+                  {form.title} {form.status === 'Active' ? '(Active)' : '(Archived/Released)'}
                 </SelectItem>
               ))}
               {availableForms.length === 0 && (
@@ -229,6 +241,27 @@ const AdminAnalytics = () => {
         <div className="flex flex-col items-center justify-center p-12 h-64 border rounded-lg bg-card text-card-foreground shadow-sm">
           <Loader2 className="w-8 h-8 animate-spin text-primary mb-4" />
           <p className="text-muted-foreground">Loading analytics data...</p>
+        </div>
+      ) : isFormsError || isAnalyticsError ? (
+        <div className="flex flex-col items-center justify-center p-12 h-64 border border-destructive/50 rounded-lg bg-card text-center space-y-4 shadow-sm">
+          <AlertCircle className="w-10 h-10 text-destructive" />
+          <div className="space-y-1">
+            <p className="font-semibold text-foreground">Failed to load analytics</p>
+            <p className="text-sm text-muted-foreground">
+              {(isFormsError ? formsError : analyticsError) instanceof Error
+                ? (isFormsError ? formsError : analyticsError)?.message
+                : "An unexpected error occurred while loading analytics."}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (isFormsError) refetchForms();
+              if (isAnalyticsError) refetchAnalytics();
+            }}
+          >
+            Retry
+          </Button>
         </div>
       ) : !analyticsData ? (
         <div className="flex flex-col items-center justify-center p-12 h-64 border rounded-lg bg-card text-muted-foreground shadow-sm">

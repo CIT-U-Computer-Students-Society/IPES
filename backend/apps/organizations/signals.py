@@ -19,7 +19,8 @@ def auto_assign_on_membership_activation(sender, instance, created, **kwargs):
     org = instance.unit_id.organization_id
     forms = EvaluationForm.objects.filter(
         organization_id=org,
-        is_active=True, is_deleted=False, results_released=False,
+        status=EvaluationForm.Status.ACTIVE,
+        is_deleted=False,
     ).prefetch_related('assignment_rules__evaluator_unit', 'assignment_rules__evaluator_position', 'assignment_rules__evaluatee_unit', 'assignment_rules__evaluatee_position')
 
     for form in forms:
