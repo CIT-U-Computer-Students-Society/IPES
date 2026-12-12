@@ -91,7 +91,9 @@ const PendingEvaluationCard = ({ evaluation, basePath }: { evaluation: Evaluatio
   const [now] = useState(Date.now);
   const isClosed = Boolean(
     evaluation.is_closed ?? (
-      evaluation.form_is_active === false || evaluation.form_results_released === true
+      evaluation.form_status !== undefined
+        ? evaluation.form_status !== "Active"
+        : false
     )
   );
   const isUrgent = !isClosed && evaluation.due_date && new Date(evaluation.due_date) <= new Date(now + 3 * 24 * 60 * 60 * 1000);

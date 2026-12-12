@@ -9,7 +9,10 @@ import { useOrganizationState } from '@/contexts/OrganizationContext';
 import type { EvaluationAssignment, EvaluationSubmitData, MyPerformanceData } from './types';
 
 // Fetch all assignments
-export const useAssignments = (params?: { status?: string; form_id?: number; organization_id?: number; evaluator_id?: number }) => {
+export const useAssignments = (
+  params?: { status?: string; form_id?: number; organization_id?: number; evaluator_id?: number },
+  options?: { enabled?: boolean }
+) => {
   const { activeOrganizationId } = useOrganizationState();
   const effectiveParams = { ...params, organization_id: params?.organization_id || activeOrganizationId || undefined };
 
@@ -24,6 +27,7 @@ export const useAssignments = (params?: { status?: string; form_id?: number; org
   return useQuery({
     queryKey: ['assignments', effectiveParams],
     queryFn: () => fetchAllPages<EvaluationAssignment>(`/assignments/${queryString}`),
+    enabled: options?.enabled ?? true,
   });
 };
 
@@ -76,8 +80,9 @@ export const useMyPerformance = (formId?: number, organizationId?: number) => {
 
 // Fetch single assignment
 export const useAssignment = (id: number) => {
+  const { activeOrganizationId } = useOrganizationState();
   return useQuery({
-    queryKey: ['assignments', id],
+    queryKey: ['assignments', activeOrganizationId, id],
     queryFn: async () => {
       const response = await api.get(`/assignments/${id}/`);
       return response.json() as Promise<EvaluationAssignment>;

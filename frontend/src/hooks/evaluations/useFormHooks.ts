@@ -6,10 +6,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { fetchAllPages } from '@/lib/pagination';
 import { useOrganizationState } from '@/contexts/OrganizationContext';
-import type { EvaluationForm, Question } from './types';
+import type {
+  EvaluationForm,
+  EvaluationFormStatus,
+  Question,
+  QuestionSyncItem,
+} from './types';
 
 // Fetch all forms
-export const useForms = (params?: { is_active?: boolean; is_published?: boolean; organization_id?: number }) => {
+export const useForms = (params?: { status?: EvaluationFormStatus; organization_id?: number }) => {
   const { activeOrganizationId } = useOrganizationState();
   const effectiveParams = { ...params, organization_id: params?.organization_id || activeOrganizationId || undefined };
 
@@ -29,8 +34,9 @@ export const useForms = (params?: { is_active?: boolean; is_published?: boolean;
 
 // Fetch single form with questions
 export const useForm = (id: number) => {
+  const { activeOrganizationId } = useOrganizationState();
   return useQuery({
-    queryKey: ['forms', id],
+    queryKey: ['forms', activeOrganizationId, id],
     queryFn: async () => {
       const response = await api.get(`/forms/${id}/`);
       return response.json() as Promise<EvaluationForm>;
@@ -41,8 +47,9 @@ export const useForm = (id: number) => {
 
 // Fetch form questions
 export const useFormQuestions = (formId: number) => {
+  const { activeOrganizationId } = useOrganizationState();
   return useQuery({
-    queryKey: ['forms', formId, 'questions'],
+    queryKey: ['forms', activeOrganizationId, formId, 'questions'],
     queryFn: async () => {
       const response = await api.get(`/forms/${formId}/questions/`);
       return response.json() as Promise<Question[]>;
@@ -54,8 +61,9 @@ export const useFormQuestions = (formId: number) => {
 
 // Fetch completed assignment count for a form (for edit warning)
 export const useFormCompletedCount = (formId: number) => {
+  const { activeOrganizationId } = useOrganizationState();
   return useQuery({
-    queryKey: ['forms', formId, 'completed_count'],
+    queryKey: ['forms', activeOrganizationId, formId, 'completed_count'],
     queryFn: async () => {
       const response = await api.get(`/forms/${formId}/completed_count/`);
       return response.json() as Promise<{ completed_count: number }>;
@@ -64,50 +72,67 @@ export const useFormCompletedCount = (formId: number) => {
   });
 };
 
-// Activate form
+// Atomically sync a form's full ordered question list
+export const useSyncFormQuestions = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    { questions: Question[]; assignments_reset: number },
+    Error,
+    { formId: number; questions: QuestionSyncItem[] }
+  >({
+    mutationFn: async ({ formId, questions }) => {
+      const response = await api.put(`/forms/${formId}/sync-questions/`, { questions });
+      return response.json() as Promise<{ questions: Question[]; assignments_reset: number }>;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['forms'] });
+      queryClient.invalidateQueries({ queryKey: ['assignments'] });
+    },
+  });
+};
+
+// Activate form (Draft -> Active)
 export const useActivateForm = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<EvaluationForm, Error, number>({
+  return useMutation<{ message: string; status: EvaluationFormStatus }, Error, number>({
     mutationFn: async (id: number) => {
       const response = await api.post(`/forms/${id}/activate/`);
-      return response.json() as Promise<EvaluationForm>;
+      return response.json() as Promise<{ message: string; status: EvaluationFormStatus }>;
     },
-    onSuccess: (_, id) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forms'] });
-      queryClient.invalidateQueries({ queryKey: ['forms', id] });
     },
   });
 };
 
-// Deactivate form
+// Deactivate form (Active -> Draft)
 export const useDeactivateForm = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<EvaluationForm, Error, number>({
+  return useMutation<{ message: string; status: EvaluationFormStatus }, Error, number>({
     mutationFn: async (id: number) => {
       const response = await api.post(`/forms/${id}/deactivate/`);
-      return response.json() as Promise<EvaluationForm>;
+      return response.json() as Promise<{ message: string; status: EvaluationFormStatus }>;
     },
-    onSuccess: (_, id) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forms'] });
-      queryClient.invalidateQueries({ queryKey: ['forms', id] });
     },
   });
 };
 
-// Release results
+// Release results (Active -> Released)
 export const useReleaseResults = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<EvaluationForm, Error, number>({
+  return useMutation<{ message: string; status: EvaluationFormStatus }, Error, number>({
     mutationFn: async (id: number) => {
       const response = await api.post(`/forms/${id}/release_results/`);
-      return response.json() as Promise<EvaluationForm>;
+      return response.json() as Promise<{ message: string; status: EvaluationFormStatus }>;
     },
-    onSuccess: (_, id) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forms'] });
-      queryClient.invalidateQueries({ queryKey: ['forms', id] });
     },
   });
 };
@@ -151,9 +176,8 @@ export const useUpdateForm = () => {
       const response = await api.patch(`/forms/${id}/`, data);
       return response.json() as Promise<EvaluationForm>;
     },
-    onSuccess: (_, { id }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['forms'] });
-      queryClient.invalidateQueries({ queryKey: ['forms', id] });
     },
   });
 };
@@ -174,8 +198,9 @@ export const useDeleteForm = () => {
 
 // Fetch form analytics
 export const useFormAnalytics = (formId: number | undefined) => {
+  const { activeOrganizationId } = useOrganizationState();
   return useQuery({
-    queryKey: ['forms', formId, 'analytics'],
+    queryKey: ['forms', activeOrganizationId, formId, 'analytics'],
     queryFn: async () => {
       const response = await api.get(`/forms/${formId}/analytics/`);
       return response.json() as Promise<FormAnalytics>;
@@ -190,8 +215,7 @@ export type FormAnalytics = {
     description: string;
     created_at: string | null;
     end_date: string | null;
-    is_active: boolean;
-    results_released: boolean;
+    status: EvaluationFormStatus;
   };
   overall_score: number;
   total_evaluations: number;

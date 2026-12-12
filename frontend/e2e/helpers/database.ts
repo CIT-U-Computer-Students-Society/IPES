@@ -12,7 +12,7 @@ export type Snapshot = {
   organizations: { id: number; name: string; is_active: boolean }[];
   joinRequests: { id: number; user_id: number; status: string }[];
   sessions: { active_count: number }[];
-  forms: { id: number; title: string; is_active: boolean; is_deleted: boolean; results_released: boolean }[];
+  forms: { id: number; title: string; status: 'Draft' | 'Active' | 'Released'; is_deleted: boolean }[];
   questions: { id: number; form_id_id: number; text: string; weight: number; order: number }[];
   assignments: { id: number; form_id_id: number; evaluator_id_id: number; evaluatee_id_id: number; status: string; total_score: number | null; submitted_at: string | null }[];
   responses: { id: number; assignment_id_id: number; question_id_id: number; score_value: number; text: string | null }[];

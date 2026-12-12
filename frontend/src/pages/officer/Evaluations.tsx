@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Clock, CheckCircle2, AlertCircle, Search, Filter, Loader2 } from "lucide-react";
+import { Clock, CheckCircle2, AlertCircle, Search, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,6 +25,8 @@ const getStatusInfo = (status: string, isClosed: boolean = false) => {
       return { label: "Submitted", className: "bg-green-100 text-green-800" };
     case "reviewed":
       return { label: "Reviewed", className: "bg-purple-100 text-purple-800" };
+    case "cancelled":
+      return { label: "Cancelled", className: "bg-gray-100 text-gray-800" };
     default:
       return { label: status, className: "bg-gray-100 text-gray-800" };
   }
@@ -48,7 +50,9 @@ const formatDate = (dateString: string) => {
 const EvaluationCard = ({ evaluation, basePath }: { evaluation: EvaluationAssignment, basePath: string }) => {
   const isClosed = Boolean(
     evaluation.is_closed ?? (
-      evaluation.form_is_active === false || evaluation.form_results_released === true
+      evaluation.form_status !== undefined
+        ? evaluation.form_status !== "Active"
+        : false
     )
   );
   const statusInfo = getStatusInfo(evaluation.status, isClosed);
@@ -99,6 +103,10 @@ const EvaluationCard = ({ evaluation, basePath }: { evaluation: EvaluationAssign
                 <CheckCircle2 className="w-4 h-4 mr-1" />
                 Submitted
               </Button>
+            ) : evaluation.status === "Cancelled" ? (
+              <Button variant="outline" size="sm" disabled>
+                Cancelled
+              </Button>
             ) : isClosed ? (
               <Button variant="outline" size="sm" disabled>
                 Closed
@@ -147,9 +155,10 @@ const OfficerEvaluations = () => {
   // Fetch data from API
   const { data: currentUser } = useCurrentUser();
   const { data: pendingAssignments, isLoading: pendingLoading } = useMyPendingEvaluations();
-  const { data: allAssignments, isLoading: allLoading } = useAssignments({
-    evaluator_id: currentUser?.id
-  });
+  const { data: allAssignments, isLoading: allLoading } = useAssignments(
+    { evaluator_id: currentUser?.id },
+    { enabled: Boolean(currentUser?.id) }
+  );
 
   // Combine and filter assignments
   const getFilteredEvaluations = (status: string) => {

@@ -33,8 +33,8 @@ test('S09 soft-delete a form and retain assignment and audit history @expanded',
   await page.getByRole('button', { name: 'Yes, Delete', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText(fixture.title, { exact: true })).toHaveCount(0);
-  const after = await evidence('retained-history', { deleted: true, active: false });
-  expect(after.forms[0]).toMatchObject({ is_deleted: true, is_active: false });
+  const after = await evidence('retained-history', { deleted: true, status: 'Draft' });
+  expect(after.forms[0]).toMatchObject({ is_deleted: true, status: 'Draft' });
   expect(after.assignments).toEqual(before.assignments);
   expect(after.questions).toEqual(before.questions);
   expect(after.audit.length).toBeGreaterThan(before.audit.length);
