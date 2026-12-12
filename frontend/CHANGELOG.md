@@ -1,5 +1,48 @@
 # Changelog
 
+## [4.0.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v3.1.2...web-v4.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **frontend:** Evaluation hooks and pages now expect EvaluationForm.status and EvaluationAssignment.form_status instead of is_active/results_released.
+
+### Features
+
+* **frontend:** migrate evaluation UI to form status enum and atomic question sync ([abe95c3](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/abe95c335311210890cebe8a67c0a7d90d6074eb))
+
+
+### Bug Fixes
+
+* **frontend:** sync org context storage, gate admin queries, and scope detail caches ([34f76c7](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/34f76c72a8789631705db0ca70477d4b43f9f31b))
+
+
+### Refactoring
+
+* **frontend:** formalize organization, users, and modal state machines ([e38ea1a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/e38ea1a4f9599e1518dfe45090c6efb306715d29))
+
+
+### Build and Dependencies
+
+* **deps-dev:** bump @tailwindcss/postcss in /frontend ([07b6643](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/07b6643e50589c5b135de5ef1473a36e183fc280))
+* **deps-dev:** bump @types/node from 26.1.1 to 26.6.6 in /frontend ([6acbac1](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/6acbac1de3fff4e29202c1e365eabdf50caa5d0b))
+* **deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 in /frontend ([24e2430](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/24e2430d299c5c2d8454801f9e23d196e9744848))
+* **deps-dev:** bump minimatch from 11.0.9 to 11.0.10 in /frontend ([0c415f6](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/0c415f6b88beb933fb989dbe60f3b3f933db3ba3))
+* **deps:** align Mantine core, hooks and notifications at 9.8.1 ([036e192](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/036e19261ad8639a1b2cd9cb0df4770bfcdd24ef))
+* **deps:** bump @mantine/hooks from 9.7.4 to 9.8.1 in /frontend ([de7aad8](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/de7aad8eac794f3367929d068a2edf9e1f53d7ca))
+* **deps:** bump @mantine/notifications in /frontend ([cb3c4f0](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/cb3c4f0192485ec47285fe96c9b2e66572b85795))
+* **deps:** integrate @mantine/hooks from 9.7.4 to 9.8.1 in /frontend ([5b42401](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/5b42401700057daec971c62ad460b2a63ee3f8e4))
+* **deps:** integrate @tailwindcss/postcss in /frontend ([ca49190](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/ca49190d1210adf5e95fbe71be74149796fc5350))
+* **deps:** integrate @types/node from 26.1.1 to 26.6.6 in /frontend ([a438091](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/a438091b052fae738d91453f67e8996b1367a0ab))
+* **deps:** integrate cross-spawn from 7.0.6 to 7.1.2 in /frontend ([84f511e](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/84f511e2ec63e28ebec484e1f6b4f0c71e235391))
+* **deps:** integrate minimatch from 11.0.9 to 11.0.10 in /frontend ([e61a448](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/e61a448becf44d08f156f2bda54412147492f790))
+
+
+### Tests
+
+* **frontend:** update and add state-machine unit tests ([f7dee42](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/f7dee4265e4e7d3f74209bcd5e9ce8b05fe24ab5))
+* **portfolio:** locate review notes by role in the dialog ([e53a2ad](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/e53a2adb9b77b3b4b3576621ebcb95924e2a2553))
+
 ## [3.1.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v3.1.1...web-v3.1.2) (2026-11-17)
 
 

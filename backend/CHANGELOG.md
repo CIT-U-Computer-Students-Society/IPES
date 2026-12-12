@@ -1,5 +1,38 @@
 # Changelog
 
+## [4.0.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v3.0.3...backend-v4.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **portfolio:** Rejecting an accomplishment now requires non-empty comments (400), and org admins cannot verify or reject their own accomplishments (403).
+* **evaluations:** EvaluationForm replaces is_active and results_released with status (Draft|Active|Released), starts in Draft on creation, forbids Draft->Released and Released->Active transitions, and locks metadata, questions, and assignment rules after release. EvaluationAssignment replaces form_is_active/form_results_released with form_status and adds Cancelled status.
+
+### Features
+
+* **evaluations:** formalize form and assignment status state machines ([3436457](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/3436457877d777b68dd50685b0c6377c8cff26b0))
+
+
+### Bug Fixes
+
+* **organizations:** harden join-request rejoin, atomic cascades, and taxonomy guards ([cd958a6](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/cd958a619a2039c3e6d042291a240345b41cf301))
+* **organizations:** preserve is_active on multipart payloads omitting the field ([bb47c48](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/bb47c48a3d23e7c60f04dc213fd8ada3d3a51192))
+* **portfolio:** enforce accomplishment verification guards and tenant scoping ([b41cc46](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/b41cc468a15038d54431f838b28224ad60ce3aa7))
+* **users:** require active org in IsAdmin and cascade user soft-delete ([30ad3e4](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/30ad3e44db22bc40b67867302a0da2d34e362ce6))
+
+
+### Build and Dependencies
+
+* **deps-dev:** bump coverage from 7.17.2 to 7.18.0 in /backend ([8cd5d1d](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/8cd5d1d5395c379c8459cea017ffda6f86a309b0))
+* **deps:** integrate build(deps): update django requirement in /backend ([3342cd9](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/3342cd90563631c96cc042917f466cb10c7b1773))
+* **deps:** integrate coverage from 7.17.2 to 7.18.0 in /backend ([cb97888](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/cb97888c4793ad4959d592868ac128a7adff1d30))
+* **deps:** update django requirement in /backend ([c5110cc](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c5110cc328a807d3bc18b143ac46e2a49631d96e))
+
+
+### Tests
+
+* **evaluations:** cover explicit status enums, sync-questions, and cancelled assignments ([388095d](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/388095de94fea212496d5d71f4bb4047b0275951))
+
 ## [3.0.3](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v3.0.2...backend-v3.0.3) (2026-11-17)
 
 
