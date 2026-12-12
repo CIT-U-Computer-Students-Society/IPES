@@ -117,7 +117,7 @@ class Command(BaseCommand):
                 title=manifest["title"],
                 start_date=today - timedelta(days=1),
                 end_date=today + timedelta(days=30),
-                is_active=True,
+                status=EvaluationForm.Status.ACTIVE,
             )
             questions = [
                 Question.objects.create(
@@ -151,6 +151,6 @@ class Command(BaseCommand):
                         title=f"E2E backlog {index} {prefix}",
                         start_date=today,
                         end_date=today + timedelta(days=30),
-                        is_active=False,
+                        status=EvaluationForm.Status.DRAFT,
                     )
         self.stdout.write(json.dumps(manifest))

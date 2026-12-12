@@ -80,9 +80,8 @@ class Command(BaseCommand):
                     forms.order_by("id").values(
                         "id",
                         "title",
-                        "is_active",
+                        "status",
                         "is_deleted",
-                        "results_released",
                     )
                 ),
                 "questions": list(
