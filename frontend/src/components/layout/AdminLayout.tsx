@@ -1,7 +1,7 @@
 import { RouteLoading } from "@/components/RouteLoading";
 import { Suspense, useState } from "react";
 import { Link, useLocation, Outlet, Navigate } from "react-router-dom";
-import { useCurrentUser, useLogout } from "@/hooks/useUsers";
+import { resolveOrgPrimaryMembership, useCurrentUser, useLogout } from "@/hooks/useUsers";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
 import { usePendingJoinRequests } from "@/hooks/useOrganizations";
 import { usePendingAccomplishments } from "@/hooks/usePortfolio";
@@ -49,9 +49,26 @@ const AdminLayout = () => {
   const { data: user, isLoading, isError } = useCurrentUser();
   const { activeOrganizationId } = useOrganizationState();
   const { logout } = useLogout();
-  const { data: pendingRequests } = usePendingJoinRequests();
-  const { data: pendingAccomplishments } = usePendingAccomplishments();
-  
+
+  const activeMembership = resolveOrgPrimaryMembership(
+    user?.memberships,
+    activeOrganizationId
+  );
+  const isConfirmedAdmin = Boolean(
+    !isLoading &&
+    !isError &&
+    user &&
+    activeOrganizationId &&
+    activeMembership?.role === 'Admin'
+  );
+
+  const { data: pendingRequests } = usePendingJoinRequests(undefined, {
+    enabled: isConfirmedAdmin,
+  });
+  const { data: pendingAccomplishments } = usePendingAccomplishments(undefined, {
+    enabled: isConfirmedAdmin,
+  });
+
   const pendingJoinCount = pendingRequests?.length || 0;
   const pendingAccomplishmentCount = pendingAccomplishments?.length || 0;
 
@@ -67,11 +84,6 @@ const AdminLayout = () => {
   if (isError || !user || !activeOrganizationId) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
-
-  // Find their membership in the currently active organization
-  const activeMembership = user.memberships?.find(
-    (m) => m.organization_id === activeOrganizationId
-  );
 
   // Deny access if they don't have Admin permissions within THIS specific org
   if (!activeMembership || activeMembership.role !== 'Admin') {
