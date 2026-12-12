@@ -161,7 +161,7 @@ describe('Evaluation Assignments & Forms Pagination Traversal (#234)', () => {
           results: Array.from({ length: 20 }, (_, i) => ({
             id: i + 1,
             title: `Form ${i + 1}`,
-            is_active: true,
+            status: 'Active',
           })),
         }),
       } as Response)
@@ -169,7 +169,7 @@ describe('Evaluation Assignments & Forms Pagination Traversal (#234)', () => {
         json: async () => ({
           count: 21,
           next: null,
-          results: [{ id: 21, title: 'Form 21', is_active: false }],
+          results: [{ id: 21, title: 'Form 21', status: 'Draft' }],
         }),
       } as Response);
 
