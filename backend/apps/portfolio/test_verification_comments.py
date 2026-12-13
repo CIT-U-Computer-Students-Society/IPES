@@ -18,43 +18,45 @@ from apps.users.models import User
 
 
 class AccomplishmentVerificationCommentsTests(APITestCase):
-    def setUp(self):
-        self.password = 'StrongP@ssw0rd!123'
-        self.org = Organization.objects.create(
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = 'StrongP@ssw0rd!123'
+        cls.org = Organization.objects.create(
             name='Portfolio Test Org',
             code='PORTORG',
             period_year_start=date(2026, 1, 1),
             is_active=True,
         )
 
-        self.admin = User.objects.create_user(
+        cls.admin = User.objects.create_user(
             username='portfolio_admin',
             email='admin@cit.edu',
-            password=self.password,
+            password=cls.password,
             first_name='Admin',
             last_name='User',
         )
         OrganizationRole.objects.create(
-            user=self.admin,
-            organization=self.org,
+            user=cls.admin,
+            organization=cls.org,
             role='Admin',
             is_active=True,
         )
 
-        self.member = User.objects.create_user(
+        cls.member = User.objects.create_user(
             username='portfolio_member',
             email='member@cit.edu',
-            password=self.password,
+            password=cls.password,
             first_name='Member',
             last_name='User',
         )
         OrganizationRole.objects.create(
-            user=self.member,
-            organization=self.org,
+            user=cls.member,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
+    def setUp(self):
         self.client.force_authenticate(user=self.admin)
         self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org.id))
 

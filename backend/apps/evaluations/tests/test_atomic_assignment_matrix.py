@@ -33,84 +33,85 @@ from apps.users.models import User
 
 
 class AtomicAssignmentMatrixTests(APITestCase):
-    def setUp(self):
-        self.password = 'StrongP@ssw0rd!123'
-        self.org = Organization.objects.create(
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = 'StrongP@ssw0rd!123'
+        cls.org = Organization.objects.create(
             name='Atomic Matrix Org',
             code='ATOMMAT',
             period_year_start=date(2026, 1, 1),
         )
 
-        self.admin = User.objects.create_user(
+        cls.admin = User.objects.create_user(
             username='matrix_admin',
             email='matrix_admin@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.admin,
-            organization=self.org,
+            user=cls.admin,
+            organization=cls.org,
             role='Admin',
             is_active=True,
         )
 
-        self.user_a = User.objects.create_user(
+        cls.user_a = User.objects.create_user(
             username='matrix_user_a',
             email='matrix_a@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.user_a,
-            organization=self.org,
+            user=cls.user_a,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
-        self.user_b = User.objects.create_user(
+        cls.user_b = User.objects.create_user(
             username='matrix_user_b',
             email='matrix_b@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.user_b,
-            organization=self.org,
+            user=cls.user_b,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
-        self.unit_type = UnitType.objects.create(
-            organization_id=self.org,
+        cls.unit_type = UnitType.objects.create(
+            organization_id=cls.org,
             name='Team',
         )
-        self.unit = OrganizationUnit.objects.create(
-            organization_id=self.org,
-            type_id=self.unit_type,
+        cls.unit = OrganizationUnit.objects.create(
+            organization_id=cls.org,
+            type_id=cls.unit_type,
             name='Development',
             is_active=True,
         )
-        self.position = PositionType.objects.create(
-            organization_id=self.org,
+        cls.position = PositionType.objects.create(
+            organization_id=cls.org,
             name='Developer',
             rank=2,
             is_active=True,
         )
 
         Membership.objects.create(
-            user_id=self.user_a,
-            unit_id=self.unit,
-            position_id=self.position,
+            user_id=cls.user_a,
+            unit_id=cls.unit,
+            position_id=cls.position,
             date_start=date(2026, 1, 1),
             is_active=True,
         )
         Membership.objects.create(
-            user_id=self.user_b,
-            unit_id=self.unit,
-            position_id=self.position,
+            user_id=cls.user_b,
+            unit_id=cls.unit,
+            position_id=cls.position,
             date_start=date(2026, 1, 1),
             is_active=True,
         )
 
-        self.form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Peer & Self Evaluation Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
@@ -119,7 +120,7 @@ class AtomicAssignmentMatrixTests(APITestCase):
         )
 
         Question.objects.create(
-            form_id=self.form,
+            form_id=cls.form,
             text='Code Quality and Contribution',
             input_type='rating',
             order=1,
@@ -130,16 +131,17 @@ class AtomicAssignmentMatrixTests(APITestCase):
         )
 
         # Rule 1: Exclude self (generates 2 cross-assignments: A->B, B->A)
-        self.rule_cross = AssignmentRule.objects.create(
-            form_id=self.form,
+        cls.rule_cross = AssignmentRule.objects.create(
+            form_id=cls.form,
             exclude_self=True,
         )
         # Rule 2: Include self (generates 2 self-assignments: A->A, B->B)
-        self.rule_self = AssignmentRule.objects.create(
-            form_id=self.form,
+        cls.rule_self = AssignmentRule.objects.create(
+            form_id=cls.form,
             exclude_self=False,
         )
 
+    def setUp(self):
         self.client.force_authenticate(user=self.admin)
         self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org.id))
 

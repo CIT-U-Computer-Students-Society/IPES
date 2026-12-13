@@ -4,14 +4,15 @@ from apps.organizations.models import Organization, UnitType, OrganizationUnit, 
 from apps.users.models import User
 
 class OrganizationModelsTest(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user(
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(
             email='member@cit.edu',
             username='member',
             password='memberpassword123'
         )
         
-        self.org = Organization.objects.create(
+        cls.org = Organization.objects.create(
             name='Test Organization',
             code='ORG',
             description='Test Desc',
@@ -19,19 +20,19 @@ class OrganizationModelsTest(TestCase):
             is_active=True
         )
         
-        self.unit_type = UnitType.objects.create(
-            organization_id=self.org,
+        cls.unit_type = UnitType.objects.create(
+            organization_id=cls.org,
             name='Department'
         )
         
-        self.org_unit = OrganizationUnit.objects.create(
-            organization_id=self.org,
-            type_id=self.unit_type,
+        cls.org_unit = OrganizationUnit.objects.create(
+            organization_id=cls.org,
+            type_id=cls.unit_type,
             name='IT Dept'
         )
         
-        self.position = PositionType.objects.create(
-            organization_id=self.org,
+        cls.position = PositionType.objects.create(
+            organization_id=cls.org,
             name='Manager',
             rank=1
         )

@@ -4,18 +4,19 @@ from rest_framework.test import APITestCase
 from apps.users.models import User
 
 class AuthViewSetTest(APITestCase):
-    def setUp(self):
-        self.user_data = {
+    @classmethod
+    def setUpTestData(cls):
+        cls.user_data = {
             'email': 'testuser@cit.edu',
             'username': 'testuser',
             'first_name': 'Test',
             'last_name': 'User',
             'password': 'testpassword123'
         }
-        self.user = User.objects.create_user(**self.user_data)
+        cls.user = User.objects.create_user(**cls.user_data)
         
         # We also need an admin user for admin-only endpoints
-        self.admin = User.objects.create_superuser(
+        cls.admin = User.objects.create_superuser(
             email='admin@cit.edu',
             username='admin',
             password='adminpassword123'

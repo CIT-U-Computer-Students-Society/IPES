@@ -6,21 +6,23 @@ from apps.organizations.models import Organization
 from apps.users.models import User
 
 class OrganizationViewSetTest(APITestCase):
-    def setUp(self):
-        self.user = User.objects.create_user(
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(
             email='user@cit.edu',
             username='user',
             password='password123'
         )
-        self.client.force_authenticate(user=self.user)
-        
-        self.org = Organization.objects.create(
+        cls.org = Organization.objects.create(
             name='Test Organization',
             code='ORG',
             description='Test Desc',
             period_year_start=timezone.now().date(),
             is_active=True
         )
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.user)
 
     def test_list_organizations(self):
         url = reverse('organizations-list')

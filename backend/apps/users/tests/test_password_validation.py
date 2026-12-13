@@ -1,3 +1,4 @@
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -11,7 +12,7 @@ from apps.users.serializers import (
 )
 
 
-class PasswordValidationSerializerTest(APITestCase):
+class PasswordValidationSerializerTest(TestCase):
     """Unit tests for password validation in user serializers."""
 
     def test_user_create_rejects_numeric_password(self):
@@ -109,15 +110,16 @@ class PasswordValidationSerializerTest(APITestCase):
 class PasswordValidationAPITest(APITestCase):
     """API integration tests for registration and admin password resets."""
 
-    def setUp(self):
-        self.platform_admin = User.objects.create_superuser(
+    @classmethod
+    def setUpTestData(cls):
+        cls.platform_admin = User.objects.create_superuser(
             username='platform_admin',
             email='platform_admin@cit.edu',
             first_name='Platform',
             last_name='Admin',
             password='AdminStrongP@ss2026!',
         )
-        self.org = Organization.objects.create(
+        cls.org = Organization.objects.create(
             name='Password Validation Org',
             code='PWORG',
             period_year_start=timezone.now().date(),

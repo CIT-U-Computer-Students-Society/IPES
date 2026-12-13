@@ -24,13 +24,16 @@ def image_upload(fmt='PNG', size=(500, 300)):
 
 
 class AvatarTests(APITestCase):
-    def setUp(self):
-        self.user = User.objects.create_user(
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(
             username='avatar', email='avatar@cit.edu', password='password123',
         )
-        self.other = User.objects.create_user(
+        cls.other = User.objects.create_user(
             username='other', email='other@cit.edu',
         )
+
+    def setUp(self):
         self.client.force_authenticate(self.user)
         self.storage = InMemoryStorage(base_url='/private-test/')
         self.storage_patch = patch.object(

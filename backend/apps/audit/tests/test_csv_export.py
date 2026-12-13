@@ -1,5 +1,6 @@
 import csv
 import io
+from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -11,7 +12,7 @@ from apps.organizations.models import Organization
 from apps.users.models import User
 
 
-class CSVFormulaSanitizationTest(APITestCase):
+class CSVFormulaSanitizationTest(SimpleTestCase):
     """Unit tests for spreadsheet formula injection neutralization."""
 
     def test_formula_triggers_are_escaped(self):
