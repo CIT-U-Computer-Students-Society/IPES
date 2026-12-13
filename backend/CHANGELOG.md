@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.0.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v4.0.0...backend-v4.0.1) (2026-12-13)
+
+
+### Performance
+
+* **backend:** move immutable test fixtures to setUpTestData ([7c78d73](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/7c78d73150257fc1863866412f4f43e8d962ab34))
+* **backend:** use fast test password hasher ([f415759](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/f4157597ee610be49e43ed2bf621fd8cabf798f4))
+
+
+### Refactoring
+
+* **backend:** rebalance test pyramid with unit validator tests and prune scaffolding ([cf5d472](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/cf5d472b4a573ebc7af9373c9408fd6e95d09a21))
+
 ## [4.0.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v3.0.3...backend-v4.0.0) (2026-12-12)
 
 
