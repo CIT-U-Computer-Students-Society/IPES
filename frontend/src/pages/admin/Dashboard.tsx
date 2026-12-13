@@ -1,3 +1,4 @@
+import { calculateCompletionStats } from "@/lib/dashboardStats";
 import { Link } from "react-router-dom";
 import {
   Users,
@@ -138,11 +139,7 @@ const AdminDashboard = () => {
 
   // Calculate stats
   const totalOfficers = users?.length || 0;
-  const activeEvaluations = assignments?.filter(a => a.status === "Pending" || a.status === "In Progress").length || 0;
-  const completedEvaluations = assignments?.filter(a => a.status === "Completed").length || 0;
-  const completionRate = assignments?.length
-    ? Math.round((completedEvaluations / assignments.length) * 100)
-    : 0;
+  const { activeEvaluations, completedEvaluations, completionRate } = calculateCompletionStats(assignments);
   const pendingReview = pendingAccomplishments?.length || 0;
 
 
