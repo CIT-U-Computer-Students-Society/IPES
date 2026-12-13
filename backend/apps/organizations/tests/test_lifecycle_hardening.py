@@ -27,66 +27,69 @@ from apps.users.permissions import IsAdmin
 
 
 class OrganizationAndUserLifecycleHardeningTests(APITestCase):
-    def setUp(self):
-        self.password = 'StrongP@ssw0rd!123'
-        self.org = Organization.objects.create(
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = 'StrongP@ssw0rd!123'
+        cls.org = Organization.objects.create(
             name='Hardening Org',
             code='HARDORG',
             description='Test',
             period_year_start=date(2026, 1, 1),
             is_active=True,
         )
-        self.admin = User.objects.create_user(
+        cls.admin = User.objects.create_user(
             username='h_admin',
             email='h_admin@example.test',
-            password=self.password,
+            password=cls.password,
         )
-        self.superuser = User.objects.create_superuser(
+        cls.superuser = User.objects.create_superuser(
             username='h_super',
             email='h_super@example.test',
-            password=self.password,
+            password=cls.password,
         )
-        self.member = User.objects.create_user(
+        cls.member = User.objects.create_user(
             username='h_member',
             email='h_member@example.test',
-            password=self.password,
+            password=cls.password,
         )
-        self.peer = User.objects.create_user(
+        cls.peer = User.objects.create_user(
             username='h_peer',
             email='h_peer@example.test',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.admin, organization=self.org, role='Admin', is_active=True
+            user=cls.admin, organization=cls.org, role='Admin', is_active=True
         )
         OrganizationRole.objects.create(
-            user=self.member, organization=self.org, role='Member', is_active=True
+            user=cls.member, organization=cls.org, role='Member', is_active=True
         )
         OrganizationRole.objects.create(
-            user=self.peer, organization=self.org, role='Member', is_active=True
+            user=cls.peer, organization=cls.org, role='Member', is_active=True
         )
-        self.unit_type = UnitType.objects.create(
-            organization_id=self.org, name='Committee'
+        cls.unit_type = UnitType.objects.create(
+            organization_id=cls.org, name='Committee'
         )
-        self.unit_a = OrganizationUnit.objects.create(
-            organization_id=self.org, type_id=self.unit_type, name='Unit A'
+        cls.unit_a = OrganizationUnit.objects.create(
+            organization_id=cls.org, type_id=cls.unit_type, name='Unit A'
         )
-        self.unit_b = OrganizationUnit.objects.create(
-            organization_id=self.org, type_id=self.unit_type, name='Unit B'
+        cls.unit_b = OrganizationUnit.objects.create(
+            organization_id=cls.org, type_id=cls.unit_type, name='Unit B'
         )
-        self.pos = PositionType.objects.create(
-            organization_id=self.org, name='Officer', rank=2
+        cls.pos = PositionType.objects.create(
+            organization_id=cls.org, name='Officer', rank=2
         )
-        self.form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Active Eval',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
             status=EvaluationForm.Status.ACTIVE,
         )
         Question.objects.create(
-            form_id=self.form, text='Score', input_type='rating', order=1, weight=1
+            form_id=cls.form, text='Score', input_type='rating', order=1, weight=1
         )
+
+    def setUp(self):
         self.client.force_authenticate(self.admin)
         self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org.pk))
 

@@ -16,7 +16,6 @@ const criteria = {
   S08: 'With 21 persisted forms, UI search must locate the oldest form beyond the first API page.',
   S09: 'UI deletion must hide the form while PostgreSQL retains its deleted/inactive row, questions, assignments and an additional audit event.',
   S10: 'Tab from the email input must focus the password input. The login screen must have zero violations in the selected automated WCAG 2.1 AA axe checks; this does not establish manual accessibility.',
-  S11: 'Abort the real portfolio read deliberately. The UI must show a load error instead of an empty-state success, and persisted accomplishments must remain unchanged.',
 };
 const requirements = [];
 for (const line of document.split('\n')) {

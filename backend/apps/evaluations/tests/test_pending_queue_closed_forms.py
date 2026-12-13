@@ -18,49 +18,50 @@ from apps.users.models import User
 
 
 class PendingQueueClosedFormsTests(APITestCase):
-    def setUp(self):
-        self.password = 'StrongP@ssw0rd!123'
-        self.org = Organization.objects.create(
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = 'StrongP@ssw0rd!123'
+        cls.org = Organization.objects.create(
             name='Pending Queue Org',
             code='PQO',
             period_year_start=date(2026, 1, 1),
         )
 
-        self.evaluator = User.objects.create_user(
+        cls.evaluator = User.objects.create_user(
             username='evaluator_user',
             email='evaluator@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.evaluator,
-            organization=self.org,
+            user=cls.evaluator,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
-        self.evaluatee = User.objects.create_user(
+        cls.evaluatee = User.objects.create_user(
             username='evaluatee_user',
             email='evaluatee@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.evaluatee,
-            organization=self.org,
+            user=cls.evaluatee,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
         # Active form
-        self.active_form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.active_form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Active Term Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
             status=EvaluationForm.Status.ACTIVE,
             is_deleted=False,
         )
-        self.active_question = Question.objects.create(
-            form_id=self.active_form,
+        cls.active_question = Question.objects.create(
+            form_id=cls.active_form,
             text='Active Question',
             input_type='rating',
             order=1,
@@ -70,16 +71,16 @@ class PendingQueueClosedFormsTests(APITestCase):
         )
 
         # Inactive / Draft form
-        self.inactive_form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.inactive_form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Inactive Closed Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
             status=EvaluationForm.Status.DRAFT,
             is_deleted=False,
         )
-        self.inactive_question = Question.objects.create(
-            form_id=self.inactive_form,
+        cls.inactive_question = Question.objects.create(
+            form_id=cls.inactive_form,
             text='Inactive Question',
             input_type='rating',
             order=1,
@@ -89,16 +90,16 @@ class PendingQueueClosedFormsTests(APITestCase):
         )
 
         # Released form
-        self.released_form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.released_form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Released Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
             status=EvaluationForm.Status.RELEASED,
             is_deleted=False,
         )
-        self.released_question = Question.objects.create(
-            form_id=self.released_form,
+        cls.released_question = Question.objects.create(
+            form_id=cls.released_form,
             text='Released Question',
             input_type='rating',
             order=1,
@@ -108,8 +109,8 @@ class PendingQueueClosedFormsTests(APITestCase):
         )
 
         # Soft-deleted form
-        self.deleted_form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.deleted_form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Deleted Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
@@ -118,31 +119,32 @@ class PendingQueueClosedFormsTests(APITestCase):
         )
 
         # Assignments
-        self.assign_active = EvaluationAssignment.objects.create(
-            form_id=self.active_form,
-            evaluator_id=self.evaluator,
-            evaluatee_id=self.evaluatee,
+        cls.assign_active = EvaluationAssignment.objects.create(
+            form_id=cls.active_form,
+            evaluator_id=cls.evaluator,
+            evaluatee_id=cls.evaluatee,
             status='Pending',
         )
-        self.assign_inactive = EvaluationAssignment.objects.create(
-            form_id=self.inactive_form,
-            evaluator_id=self.evaluator,
-            evaluatee_id=self.evaluatee,
+        cls.assign_inactive = EvaluationAssignment.objects.create(
+            form_id=cls.inactive_form,
+            evaluator_id=cls.evaluator,
+            evaluatee_id=cls.evaluatee,
             status='Pending',
         )
-        self.assign_released = EvaluationAssignment.objects.create(
-            form_id=self.released_form,
-            evaluator_id=self.evaluator,
-            evaluatee_id=self.evaluatee,
+        cls.assign_released = EvaluationAssignment.objects.create(
+            form_id=cls.released_form,
+            evaluator_id=cls.evaluator,
+            evaluatee_id=cls.evaluatee,
             status='In Progress',
         )
-        self.assign_deleted = EvaluationAssignment.objects.create(
-            form_id=self.deleted_form,
-            evaluator_id=self.evaluator,
-            evaluatee_id=self.evaluatee,
+        cls.assign_deleted = EvaluationAssignment.objects.create(
+            form_id=cls.deleted_form,
+            evaluator_id=cls.evaluator,
+            evaluatee_id=cls.evaluatee,
             status='Pending',
         )
 
+    def setUp(self):
         self.client.force_authenticate(user=self.evaluator)
         self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org.id))
 
@@ -161,7 +163,9 @@ class PendingQueueClosedFormsTests(APITestCase):
         active_item = next(
             item for item in resp.data if item['id'] == self.assign_active.id
         )
-        self.assertEqual(active_item['form_status'], EvaluationForm.Status.ACTIVE)
+        self.assertEqual(
+            active_item['form_status'], EvaluationForm.Status.ACTIVE
+        )
         self.assertFalse(active_item['is_closed'])
 
     def test_history_list_includes_closed_forms(self):

@@ -30,6 +30,20 @@ class OrganizationUpdateTests(APITestCase):
         OrganizationRole.objects.create(user=cls.outsider, organization=cls.other, role='Admin')
         cls.url = reverse('organizations-detail', args=[cls.org.pk])
 
+    def test_list_and_retrieve_organizations(self):
+        self.client.force_authenticate(self.outsider)
+        response = self.client.get(reverse('organizations-list'))
+        self.assertEqual(response.status_code, 200)
+        results = response.data
+        if isinstance(results, dict):
+            results = results['results']
+        self.assertIn('ONE', [org['code'] for org in results])
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['code'], 'ONE')
+        self.assertEqual(response.data['name'], 'Original')
+
     def test_unauthorized_users_cannot_update_or_deactivate(self):
         for user, active_org in ((self.member, self.org), (self.revoked, self.org),
                                  (self.outsider, self.org), (self.outsider, self.other)):

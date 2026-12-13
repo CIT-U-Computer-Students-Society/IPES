@@ -14,48 +14,66 @@ from apps.users.models import User
 
 
 class AccomplishmentLifecycleHardeningTests(APITestCase):
-    def setUp(self):
-        self.org = Organization.objects.create(
+    @classmethod
+    def setUpTestData(cls):
+        cls.org = Organization.objects.create(
             name='Active Org',
             code='ACTPORT',
             period_year_start=date(2026, 1, 1),
             is_active=True,
         )
-        self.other_org = Organization.objects.create(
+        cls.other_org = Organization.objects.create(
             name='Other Org',
             code='OTHPORT',
             period_year_start=date(2026, 1, 1),
             is_active=True,
         )
-        self.inactive_org = Organization.objects.create(
+        cls.inactive_org = Organization.objects.create(
             name='Inactive Org',
             code='INAPORT',
             period_year_start=date(2026, 1, 1),
             is_active=False,
         )
-        self.admin = User.objects.create_user(
-            username='port_admin', email='port_admin@example.test', password='pw'
+        cls.admin = User.objects.create_user(
+            username='port_admin',
+            email='port_admin@example.test',
+            password='pw'
         )
-        self.member = User.objects.create_user(
-            username='port_member', email='port_member@example.test', password='pw'
+        cls.member = User.objects.create_user(
+            username='port_member',
+            email='port_member@example.test',
+            password='pw'
         )
-        self.other_user = User.objects.create_user(
-            username='port_other', email='port_other@example.test', password='pw'
-        )
-        OrganizationRole.objects.create(
-            user=self.admin, organization=self.org, role='Admin', is_active=True
-        )
-        OrganizationRole.objects.create(
-            user=self.member, organization=self.org, role='Member', is_active=True
-        )
-        OrganizationRole.objects.create(
-            user=self.admin, organization=self.inactive_org, role='Admin', is_active=True
+        cls.other_user = User.objects.create_user(
+            username='port_other',
+            email='port_other@example.test',
+            password='pw'
         )
         OrganizationRole.objects.create(
-            user=self.other_user, organization=self.other_org, role='Member', is_active=True
+            user=cls.admin, organization=cls.org, role='Admin', is_active=True
+        )
+        OrganizationRole.objects.create(
+            user=cls.member,
+            organization=cls.org,
+            role='Member',
+            is_active=True
+        )
+        OrganizationRole.objects.create(
+            user=cls.admin,
+            organization=cls.inactive_org,
+            role='Admin',
+            is_active=True
+        )
+        OrganizationRole.objects.create(
+            user=cls.other_user,
+            organization=cls.other_org,
+            role='Member',
+            is_active=True
         )
 
-    def _make_acc(self, user, org, acc_status='Pending', comments=None, verified_by=None):
+    def _make_acc(
+        self, user, org, acc_status='Pending', comments=None, verified_by=None
+    ):
         return Accomplishment.objects.create(
             user_id=user,
             organization_id=org,
@@ -105,7 +123,9 @@ class AccomplishmentLifecycleHardeningTests(APITestCase):
     def test_deactivated_org_admin_cannot_verify(self):
         acc = self._make_acc(self.member, self.inactive_org)
         self.client.force_authenticate(self.admin)
-        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.inactive_org.pk))
+        self.client.credentials(
+            HTTP_X_ORGANIZATION_ID=str(self.inactive_org.pk)
+        )
         url = reverse('accomplishments-verify', args=[acc.pk])
 
         resp = self.client.post(url, {'status': 'Verified'}, format='json')

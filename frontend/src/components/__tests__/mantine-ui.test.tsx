@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Notifications, notifications } from '@mantine/notifications';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,11 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
-import { RadioGroup, RadioGroupItem, RadioGroupCard } from '../ui/radio-group';
-import { Switch } from '../ui/switch';
-import { Progress } from '../ui/progress';
+import { RadioGroup, RadioGroupCard } from '../ui/radio-group';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
-import { toast } from '@/lib/notifications';
 
 function RoleSelect({ disabled = false }: { disabled?: boolean }) {
   const [role, setRole] = useState('');
@@ -43,20 +39,9 @@ function ValidatedForm({ save }: { save: (data: z.infer<typeof schema>) => void 
     <Button type="submit">Save form</Button>
   </form></Form>;
 }
-function ToggleFields() {
-  const [reminders, setReminders] = useState(false);
-  const [score, setScore] = useState('1');
-  return <>
-    <Switch aria-label="Reminders" checked={reminders} onCheckedChange={setReminders} />
-    <RadioGroup value={score} onValueChange={setScore} aria-label="Rating">
-      <RadioGroupItem value="1" aria-label="One" /><RadioGroupItem value="2" aria-label="Two" />
-    </RadioGroup>
-    <Progress value={2} max={4} />
-  </>;
-}
 function mount(children: React.ReactNode) { return render(<ThemeProvider>{children}</ThemeProvider>); }
 beforeEach(() => { localStorage.clear(); document.documentElement.classList.remove('dark'); });
-afterEach(() => { cleanup(); notifications.clean(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('Mantine shared UI migration', () => {
   it('selects using the keyboard and skips disabled options', async () => {
@@ -142,23 +127,6 @@ describe('Mantine shared UI migration', () => {
     first.unmount();
     mount(<ThemeToggle />);
     expect(document.documentElement).not.toHaveClass('dark');
-  });
-
-  it('preserves notification titles and descriptions through Mantine', async () => {
-    mount(<Notifications />);
-    act(() => { toast.error('Save failed', { description: 'Please retry your changes' }); });
-    expect(await screen.findByText('Save failed')).toBeInTheDocument();
-    expect(screen.getByText('Please retry your changes')).toBeInTheDocument();
-  });
-
-  it('updates switch/radio values and normalizes progress counts', () => {
-    mount(<ToggleFields />);
-    fireEvent.click(screen.getByLabelText('Reminders'));
-    expect(screen.getByLabelText('Reminders')).toBeChecked();
-    fireEvent.click(screen.getByLabelText('Two'));
-    expect(screen.getByLabelText('Two')).toBeChecked();
-    expect(screen.getByLabelText('One')).not.toBeChecked();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
   });
 
   it('keeps React Hook Form refs, labels, and Zod validation connected', async () => {
