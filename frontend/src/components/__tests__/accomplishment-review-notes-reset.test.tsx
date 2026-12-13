@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminAccomplishments from '@/pages/admin/AdminAccomplishments';
@@ -76,7 +76,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     );
   };
 
-  it('resets drafted notes when opening a different accomplishment', () => {
+  it('resets drafted notes when opening a different accomplishment', async () => {
     renderComponent();
 
     const viewButtons = screen.getAllByRole('button');
@@ -113,7 +113,8 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     expect(rejectButton).toBeDisabled();
 
     const verifyButton = screen.getByRole('button', { name: /verify/i });
-    fireEvent.click(verifyButton);
+    await act(async () => { fireEvent.click(verifyButton); });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // 7. Verify mutation was called with item B id and empty comments
     expect(mockMutateAsync).toHaveBeenCalledWith({
@@ -164,11 +165,9 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     fireEvent.change(textarea, { target: { value: 'Detailed rejection notes to retry' } });
 
     const rejectButton = screen.getByRole('button', { name: /reject/i });
-    fireEvent.click(rejectButton);
-
-    await waitFor(() => {
-      expect(mockMutateAsync).toHaveBeenCalled();
-    });
+    await act(async () => { fireEvent.click(rejectButton); });
+    expect(mockMutateAsync).toHaveBeenCalled();
+    expect(textarea).toBeInTheDocument();
 
     // Dialog remains open and notes are retained for retry
     expect(textarea.value).toBe('Detailed rejection notes to retry');
@@ -187,16 +186,15 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     fireEvent.change(textarea, { target: { value: 'Approved with honors' } });
 
     const verifyButton = screen.getByRole('button', { name: /verify/i });
-    fireEvent.click(verifyButton);
+    await act(async () => { fireEvent.click(verifyButton); });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(mockMutateAsync).toHaveBeenCalledWith({
-        id: itemA.id,
-        data: {
-          status: 'Verified',
-          comments: 'Approved with honors',
-        },
-      });
+    expect(mockMutateAsync).toHaveBeenCalledWith({
+      id: itemA.id,
+      data: {
+        status: 'Verified',
+        comments: 'Approved with honors',
+      },
     });
 
     // Re-opening Item B has empty notes

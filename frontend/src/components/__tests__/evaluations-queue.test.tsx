@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OfficerEvaluations from '@/pages/officer/Evaluations';
@@ -74,7 +74,7 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
     expect(startBtn).not.toBeDisabled();
   });
 
-  it('renders Closed badge and disabled Closed button for closed assignments in All tab', async () => {
+  it('renders Closed badge and disabled Closed button for closed assignments in All tab', () => {
     mockState.allAssignments = [
       {
         id: 20,
@@ -93,9 +93,9 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
 
     // Switch to All tab
     const allTab = screen.getByRole('tab', { name: /All/i });
-    allTab.click();
+    fireEvent.click(allTab);
 
-    expect(await screen.findByText('Inactive Fall Evaluation')).toBeInTheDocument();
+    expect(screen.getByText('Inactive Fall Evaluation')).toBeInTheDocument();
     const closedElements = screen.getAllByText('Closed');
     expect(closedElements.length).toBeGreaterThanOrEqual(2);
 
@@ -105,7 +105,7 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
     expect(screen.queryByRole('button', { name: /Start/i })).not.toBeInTheDocument();
   });
 
-  it('renders Submitted button for completed assignments', async () => {
+  it('renders Submitted button for completed assignments', () => {
     mockState.allAssignments = [
       {
         id: 30,
@@ -123,9 +123,9 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
     renderEvaluations();
 
     const allTab = screen.getByRole('tab', { name: /All/i });
-    allTab.click();
+    fireEvent.click(allTab);
 
-    expect(await screen.findByText('Completed Evaluation')).toBeInTheDocument();
+    expect(screen.getByText('Completed Evaluation')).toBeInTheDocument();
     const submittedBtn = screen.getByRole('button', { name: /Submitted/i });
     expect(submittedBtn).toBeInTheDocument();
     expect(submittedBtn).toBeDisabled();
