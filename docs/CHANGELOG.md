@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.8](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/docs-v1.0.7...docs-v1.0.8) (2026-12-13)
+
+
+### Refactoring
+
+* **e2e:** remove mocked-network S11 scenario and realign RTM ([8e6280f](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/8e6280f2efe5e42ffa22fd1299fd5dcffd05b84a))
+
+
+### Documentation
+
+* **plan:** add implementation plan to prune low-signal tests ([d261aa2](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/d261aa25ebb9b7e545d0d1b083b899630919fef8))
+
 ## [1.0.7](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/docs-v1.0.6...docs-v1.0.7) (2026-10-31)
 
 
