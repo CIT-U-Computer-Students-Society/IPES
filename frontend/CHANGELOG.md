@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.0.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.0...web-v4.0.1) (2026-12-13)
+
+
+### Performance
+
+* **frontend:** reuse jsdom via vmThreads and run pure tests in node ([6c0faf4](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/6c0faf477a4fb34d04cec6660615e9a9b0fb8156))
+
+
+### Refactoring
+
+* **e2e:** remove mocked-network S11 scenario and realign RTM ([8e6280f](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/8e6280f2efe5e42ffa22fd1299fd5dcffd05b84a))
+* **frontend:** shift dashboard stats to unit tests and consolidate hook pagination contracts ([ae565eb](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/ae565ebfea617f7cfb544e1de377ad51a6e3e9d5))
+
+
+### Tests
+
+* **frontend:** remove redundant polling and act warnings in component tests ([a6a0372](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/a6a03729b3b50c54d1ef033b5b66edc9122915c8))
+
 ## [4.0.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v3.1.2...web-v4.0.0) (2026-12-12)
 
 
