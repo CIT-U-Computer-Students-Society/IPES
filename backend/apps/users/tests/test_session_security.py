@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -48,6 +49,18 @@ class SessionSecurityTests(TestCase):
             with self.subTest(route=route):
                 response = self.post(route, self.credentials)
                 self.assertEqual(response.status_code, 403)
+
+    def test_login_rejects_wrong_password(self):
+        credentials = {**self.credentials, 'password': 'wrong-password'}
+        response = self.post('auth-login', credentials, self.csrf())
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['message'], 'Login failed')
+
+    def test_user_email_is_unique(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.create_user(
+                username='duplicate', email=self.user.email,
+            )
 
     def test_session_login_rotation_mutation_and_logout(self):
         old_token = self.csrf()

@@ -5,6 +5,8 @@ import viteConfig from './vite.config.ts';
 export default defineConfig(env => mergeConfig(viteConfig(env), {
   test: {
     globals: true,
+    // Reuse jsdom per worker while keeping each test file in its own VM context.
+    pool: 'vmThreads',
     maxWorkers: 2,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],

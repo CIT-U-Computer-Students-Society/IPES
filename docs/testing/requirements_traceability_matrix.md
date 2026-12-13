@@ -75,7 +75,7 @@ Testing scope only. Stable IDs describe the proposed baseline; execution results
 | F10-FR04 | Render validated HTTP(S) proof links safely | UI / API checks | Gap |
 | F10-NFR01 | Require active membership for portfolio submissions | API / DB checks | Gap |
 | F10-NFR02 | Reject malformed organization selectors without persistence | API / DB checks | Gap |
-| F10-NFR03 | Distinguish failed portfolio requests from empty results | S11 + DB | Partial |
+| F10-NFR03 | Distinguish failed portfolio requests from empty results | UI component checks (portfolio-error-state.test.tsx) | Gap |
 | F11-FR01 | Expose every pending accomplishment to reviewers | UI / API checks | Gap |
 | F11-FR02 | Retain review decisions and reviewer feedback | S05 + DB | Partial |
 | F11-FR03 | Keep review drafts attached to the correct record | UI / API checks | Gap |
@@ -98,7 +98,7 @@ Testing scope only. Stable IDs describe the proposed baseline; execution results
 | X-NFR04 | Verify PostgreSQL constraints, rollback, and concurrency | PostgreSQL integrity | Gap |
 | X-NFR05 | Verify deployed HTTPS, CSP, migrations, and storage | HTTPS deployment | Gap |
 | X-NFR06 | Verify keyboard, accessibility, errors, and responsive layouts | S10 + DB | Partial |
-| X-NFR07 | Cover tenant abuse, pagination, failures, and concurrency | S06, S08, S11 + DB; regression suites | Partial |
+| X-NFR07 | Cover tenant abuse, pagination, failures, and concurrency | S06, S08 + DB; regression suites | Partial |
 | A-FR01 | Persist organization reminder preferences | Scope decision | Gap |
 | A-FR02 | Send scheduled reminders to eligible evaluators | Scope decision | Gap |
 | A-NFR01 | Prevent duplicate reminders and enforce tenant eligibility | Scope decision | Gap |
@@ -115,6 +115,5 @@ Testing scope only. Stable IDs describe the proposed baseline; execution results
 | S08 | Search beyond the first API page | Expanded |
 | S09 | Soft deletion with retained history | Expanded |
 | S10 | Keyboard navigation and automated accessibility | Expanded |
-| S11 | Visible portfolio request failures | Expanded |
 
 Each browser checkpoint requires screen assertions, committed PostgreSQL assertions, and attached evidence. API, load, operational, and manual checks need separate evidence; no coverage percentage substitutes for acceptance.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "docs/testing/requirements_traceability_matrix.md",
-  "sourceHash": "1288f3024f6acdf42525a9d8d44ae2075c9b088d274265db664067aa384a6626",
+  "sourceHash": "08a9a788b92bf7a2c8dcbe7edb633b1b627b4ee3b7f18e689d2569f73ff9f15c",
   "requirements": [
     {
       "id": "F01-FR01",
@@ -727,17 +727,9 @@
       "id": "F10-NFR03",
       "text": "Distinguish failed portfolio requests from empty results",
       "lifecycle": "proposed",
-      "coverage": "partial",
-      "scenarios": [
-        "S11"
-      ],
-      "criteria": [
-        {
-          "id": "F10-NFR03-S11",
-          "scenario": "S11",
-          "expected": "Abort the real portfolio read deliberately. The UI must show a load error instead of an empty-state success, and persisted accomplishments must remain unchanged."
-        }
-      ]
+      "coverage": "unmapped",
+      "scenarios": [],
+      "criteria": []
     },
     {
       "id": "F11-FR01",
@@ -946,8 +938,7 @@
       "coverage": "partial",
       "scenarios": [
         "S06",
-        "S08",
-        "S11"
+        "S08"
       ],
       "criteria": [
         {
@@ -959,11 +950,6 @@
           "id": "X-NFR07-S08",
           "scenario": "S08",
           "expected": "With 21 persisted forms, UI search must locate the oldest form beyond the first API page."
-        },
-        {
-          "id": "X-NFR07-S11",
-          "scenario": "S11",
-          "expected": "Abort the real portfolio read deliberately. The UI must show a load error instead of an empty-state success, and persisted accomplishments must remain unchanged."
         }
       ]
     },

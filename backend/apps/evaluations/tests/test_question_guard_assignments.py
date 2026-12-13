@@ -26,68 +26,69 @@ from apps.users.models import User
 
 
 class QuestionGuardAssignmentTests(APITestCase):
-    def setUp(self):
-        self.password = 'StrongP@ssw0rd!123'
-        self.org = Organization.objects.create(
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = 'StrongP@ssw0rd!123'
+        cls.org = Organization.objects.create(
             name='Question Guard Org',
             code='QGO',
             period_year_start=date(2026, 1, 1),
         )
 
-        self.admin = User.objects.create_user(
+        cls.admin = User.objects.create_user(
             username='qg_admin',
             email='admin@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.admin,
-            organization=self.org,
+            user=cls.admin,
+            organization=cls.org,
             role='Admin',
             is_active=True,
         )
 
-        self.user_a = User.objects.create_user(
+        cls.user_a = User.objects.create_user(
             username='qg_user_a',
             email='user_a@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.user_a,
-            organization=self.org,
+            user=cls.user_a,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
-        self.user_b = User.objects.create_user(
+        cls.user_b = User.objects.create_user(
             username='qg_user_b',
             email='user_b@cit.edu',
-            password=self.password,
+            password=cls.password,
         )
         OrganizationRole.objects.create(
-            user=self.user_b,
-            organization=self.org,
+            user=cls.user_b,
+            organization=cls.org,
             role='Member',
             is_active=True,
         )
 
-        self.unit_type = UnitType.objects.create(
-            organization_id=self.org,
+        cls.unit_type = UnitType.objects.create(
+            organization_id=cls.org,
             name='Committee',
         )
-        self.unit = OrganizationUnit.objects.create(
-            organization_id=self.org,
-            type_id=self.unit_type,
+        cls.unit = OrganizationUnit.objects.create(
+            organization_id=cls.org,
+            type_id=cls.unit_type,
             name='Technical Committee',
         )
-        self.position = PositionType.objects.create(
-            organization_id=self.org,
+        cls.position = PositionType.objects.create(
+            organization_id=cls.org,
             name='Member',
             rank=2,
         )
 
         # Base active form with NO questions initially
-        self.form = EvaluationForm.objects.create(
-            organization_id=self.org,
+        cls.form = EvaluationForm.objects.create(
+            organization_id=cls.org,
             title='Questionless Active Form',
             start_date=date(2026, 1, 1),
             end_date=date(2026, 12, 31),
@@ -96,11 +97,12 @@ class QuestionGuardAssignmentTests(APITestCase):
         )
 
         # Wildcard rule: all members evaluate each other
-        self.rule = AssignmentRule.objects.create(
-            form_id=self.form,
+        cls.rule = AssignmentRule.objects.create(
+            form_id=cls.form,
             exclude_self=True,
         )
 
+    def setUp(self):
         self.client.force_authenticate(user=self.admin)
         self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org.id))
 

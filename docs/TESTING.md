@@ -100,7 +100,7 @@ Assertions determine success; screenshots support review. Missing evidence/cover
 
 The concise [RTM](testing/requirements_traceability_matrix.md) is the source for all 98 IDs. Its generated companion, `docs/testing/requirements.json`, records a normalized source hash and acceptance criteria. `test:requirements` validates mappings against Playwright discovery. Partial, uncovered, manual, and unconfirmed requirements are not passes. After editing the table, regenerate with `node scripts/generate-requirements.mjs`, then review the diff.
 
-The expanded suite checks intended behavior, including previously documented pagination and portfolio error-state regressions. Existing product defects may make these tests fail. Do not change expected outcomes or count exceptions as satisfied to obtain a green report.
+The expanded suite checks intended behavior, including the previously documented pagination regression. Vitest covers portfolio error states in `portfolio-error-state.test.tsx`. Existing product defects may make these tests fail. Do not change expected outcomes or count exceptions as satisfied to obtain a green report.
 
 Frontend browser coverage is explicitly labeled **loaded application code only**, with no whole-application percentage gate. Native execution coverage is collected on Chromium; Firefox/WebKit still run behavioral assertions and show execution coverage as unavailable. This report is separate from Vitest's complete-source report.
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../theme-provider';
 import { ProfileEditorDialog } from '../ProfileEditorDialog';
@@ -31,12 +31,17 @@ describe('ProfileEditorDialog', () => {
     fireEvent.change(screen.getByLabelText('First Name'), { target: { value: 'Ana' } });
     rerender(view);
     expect(screen.getByLabelText('First Name')).toHaveValue('Ana');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(
+    await saveProfile();
+    expect(updateProfile).toHaveBeenCalledWith(
       { first_name: 'Ana', last_name: 'Cruz' },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
-    ));
+    );
   });
+
+  async function saveProfile() {
+    const save = screen.getByRole('button', { name: 'Save' });
+    await act(async () => { fireEvent.click(save); });
+  }
 
   const openEditor = () => {
     render(<ThemeProvider><ProfileEditorDialog><button>Open profile</button></ProfileEditorDialog></ThemeProvider>);
@@ -49,10 +54,10 @@ describe('ProfileEditorDialog', () => {
     const file = new File(['image'], 'avatar.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText('Profile picture'), { target: { files: [file] } });
     expect(await screen.findByAltText("Ava Cruz's profile picture")).toHaveAttribute('src', 'blob:preview');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(
+    await saveProfile();
+    expect(updateProfile).toHaveBeenCalledWith(
       { first_name: 'Ava', last_name: 'Cruz', display_picture: file }, expect.any(Object),
-    ));
+    );
   });
 
   it.each([
@@ -62,18 +67,18 @@ describe('ProfileEditorDialog', () => {
     openEditor();
     fireEvent.change(screen.getByLabelText('Profile picture'), { target: { files: [file] } });
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    await saveProfile();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
   it('submits removal and restores the existing picture when edits are canceled', async () => {
     openEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(
+    await saveProfile();
+    expect(updateProfile).toHaveBeenCalledWith(
       expect.objectContaining({ display_picture: null }), expect.any(Object),
-    ));
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel profile edits' }));
     expect(await screen.findByAltText("Ava Cruz's profile picture")).toHaveAttribute('src', user.display_picture);
   });

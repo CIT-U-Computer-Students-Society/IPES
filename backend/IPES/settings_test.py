@@ -31,6 +31,8 @@ DATABASES = {
     }
 }
 TEST_RUNNER = "IPES.test_runner.IsolatedPostgresRunner"
+# Keep password checks inexpensive for disposable test accounts only.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CACHES = {
