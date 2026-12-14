@@ -107,12 +107,16 @@ class EvaluationAssignmentViewSet(viewsets.ReadOnlyModelViewSet):
                 form_id__organization_id=org_id
             )
 
-        released_form_ids = EvaluationForm.objects.filter(
-            id__in=all_evaluatee_assignments.values_list('form_id', flat=True),
-            status=EvaluationForm.Status.RELEASED,
-        ).order_by('-end_date', '-id').values_list('id', flat=True)
+        available_forms = list(
+            EvaluationForm.objects.filter(
+                id__in=all_evaluatee_assignments.values_list('form_id', flat=True),
+                status=EvaluationForm.Status.RELEASED,
+            )
+            .order_by('-end_date', '-id')
+            .values('id', 'title')
+        )
 
-        if not released_form_ids:
+        if not available_forms:
             return DRFResponse({
                 'overallScore': 0,
                 'overallMaxScore': 5,
@@ -124,19 +128,15 @@ class EvaluationAssignmentViewSet(viewsets.ReadOnlyModelViewSet):
                 'selectedFormId': None,
             })
 
-        available_forms = (
-            EvaluationForm.objects
-            .filter(id__in=released_form_ids)
-            .values('id', 'title')
-            .order_by('-end_date', '-id')
-        )
+        released_form_ids = [form['id'] for form in available_forms]
+        released_form_id_set = set(released_form_ids)
 
         # Determine selected form
         selected_form_id = None
         if form_id:
             try:
                 selected_form_id = int(form_id)
-                if selected_form_id not in released_form_ids:
+                if selected_form_id not in released_form_id_set:
                     selected_form_id = released_form_ids[0]
             except (ValueError, TypeError):
                 selected_form_id = released_form_ids[0]
@@ -147,11 +147,12 @@ class EvaluationAssignmentViewSet(viewsets.ReadOnlyModelViewSet):
             form_id_id=selected_form_id
         )
 
-        overall_score = assignments.aggregate(
-            avg=models.Avg('total_score')
-        )['avg'] or 0
-        overall_score = round(overall_score, 1)
-        evaluator_count = assignments.count()
+        summary = assignments.aggregate(
+            avg=models.Avg('total_score'),
+            count=models.Count('id'),
+        )
+        overall_score = round(summary['avg'] or 0, 1)
+        evaluator_count = summary['count']
 
         # Overall max score
         form_questions = Question.objects.filter(form_id_id=selected_form_id)
@@ -166,32 +167,28 @@ class EvaluationAssignmentViewSet(viewsets.ReadOnlyModelViewSet):
             else 5
         )
 
-        # Evaluation history
-        history_map = {}
-        for assignment in all_evaluatee_assignments:
-            if assignment.form_id.status == EvaluationForm.Status.RELEASED:
-                title = assignment.form_id.title
-                if title not in history_map:
-                    history_map[title] = {
-                        'score_sum': 0,
-                        'count': 0,
-                        'evaluators': set(),
-                    }
-                if assignment.total_score is not None:
-                    history_map[title]['score_sum'] += assignment.total_score
-                    history_map[title]['count'] += 1
-                    history_map[title]['evaluators'].add(
-                        assignment.evaluator_id_id
-                    )
-
-        evaluation_history = []
-        for period, data in history_map.items():
-            if data['count'] > 0:
-                evaluation_history.append({
-                    'period': period,
-                    'score': round(data['score_sum'] / data['count'], 1),
-                    'evaluators': len(data['evaluators']),
-                })
+        # Evaluation history aggregated in SQL across released forms
+        history_rows = (
+            all_evaluatee_assignments.filter(
+                form_id__status=EvaluationForm.Status.RELEASED,
+                total_score__isnull=False,
+            )
+            .values('form_id__title')
+            .annotate(
+                avg_score=models.Avg('total_score'),
+                evaluators=models.Count('evaluator_id', distinct=True),
+            )
+            .order_by()
+        )
+        evaluation_history = [
+            {
+                'period': row['form_id__title'],
+                'score': round(row['avg_score'], 1),
+                'evaluators': row['evaluators'],
+            }
+            for row in history_rows
+            if row['avg_score'] is not None
+        ]
 
         # Category scores and feedback
         responses = Response.objects.filter(

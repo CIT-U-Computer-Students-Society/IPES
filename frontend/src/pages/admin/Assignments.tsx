@@ -48,10 +48,16 @@ const AdminAssignments = () => {
 
 
   // API Hooks
-  // We use the empty params to fetch all forms. If we want only active ones we could pass {status: 'Active'}
+  // Forms include server-annotated assignment/completion counts so we only
+  // fetch the detailed assignment rows for the currently selected form.
   const { data: forms = [], isLoading: formsLoading } = useForms();
-  // Fetch all assignments across the org to aggregate stats
-  const { data: allAssignments = [], isLoading: assignmentsLoading } = useAssignments();
+  const {
+    data: selectedFormAssignments = [],
+    isLoading: selectedAssignmentsLoading,
+  } = useAssignments(
+    selectedFormId !== null ? { form_id: selectedFormId } : undefined,
+    { enabled: selectedFormId !== null }
+  );
 
 
 
@@ -74,12 +80,9 @@ const AdminAssignments = () => {
     }
   };
 
-  // Compile active forms and their mapped assignments
+  // Compile forms using server-annotated assignment counts
   const enrichedForms = useMemo(() => {
     return forms.map(form => {
-      const formAssignments = allAssignments.filter(a => a.form_id === form.id);
-      const completedCount = formAssignments.filter(a => a.status === 'Completed').length;
-
       const displayStatus =
         form.status === 'Released'
           ? 'Results Released'
@@ -88,29 +91,28 @@ const AdminAssignments = () => {
       return {
         ...form,
         displayStatus,
-        evaluatorsCount: formAssignments.length,
-        completedCount: completedCount,
+        evaluatorsCount: form.assignments_count ?? 0,
+        completedCount: form.completed_assignments_count ?? 0,
       };
     });
-  }, [forms, allAssignments]);
+  }, [forms]);
 
   const filteredForms = enrichedForms.filter(f =>
     f.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const activeCount = enrichedForms.filter(f => f.status === 'Active').length;
-  const totalEvaluatorsCount = allAssignments.length;
+  const totalEvaluatorsCount = useMemo(
+    () => enrichedForms.reduce((sum, f) => sum + f.evaluatorsCount, 0),
+    [enrichedForms]
+  );
 
   const selectedForm = useMemo(
     () => (selectedFormId !== null ? enrichedForms.find(f => f.id === selectedFormId) ?? null : null),
     [enrichedForms, selectedFormId]
   );
 
-
-
-  const selectedFormAssignments = allAssignments.filter(a => a.form_id === selectedForm?.id);
-
-  if (formsLoading || assignmentsLoading) {
+  if (formsLoading) {
     return <div className="p-12 text-center text-muted-foreground animate-pulse">Loading administrative dashboard...</div>;
   }
 
@@ -284,32 +286,39 @@ const AdminAssignments = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {selectedFormAssignments.map((assignment) => (
-                      <TableRow key={assignment.id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium text-foreground text-sm">
-                              {assignment.evaluator_email}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              → {assignment.evaluatee_email}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            {getEvaluatorStatusIcon(assignment.status)}
-                            <span className="text-xs font-medium">{assignment.status}</span>
-                          </div>
+                    {selectedAssignmentsLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={2} className="text-center py-8 text-muted-foreground animate-pulse">
+                          Loading assignment matrix...
                         </TableCell>
                       </TableRow>
-                    ))}
-                    {selectedFormAssignments.length === 0 && (
+                    ) : selectedFormAssignments.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={2} className="text-center py-8 text-muted-foreground">
                           No matrix generated for this form.
                         </TableCell>
                       </TableRow>
+                    ) : (
+                      selectedFormAssignments.map((assignment) => (
+                        <TableRow key={assignment.id}>
+                          <TableCell>
+                            <div>
+                              <p className="font-medium text-foreground text-sm">
+                                {assignment.evaluator_email}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                → {assignment.evaluatee_email}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1.5 whitespace-nowrap">
+                              {getEvaluatorStatusIcon(assignment.status)}
+                              <span className="text-xs font-medium">{assignment.status}</span>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
                     )}
                   </TableBody>
                 </Table>

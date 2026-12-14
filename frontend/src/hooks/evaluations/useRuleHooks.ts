@@ -57,6 +57,9 @@ export const useGenerateAssignments = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['assignments'] });
+      queryClient.invalidateQueries({ queryKey: ['forms'] });
+      queryClient.invalidateQueries({ queryKey: ['organizations', 'analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['organizations', 'unit-completion'] });
     },
   });
 };

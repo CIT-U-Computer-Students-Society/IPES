@@ -111,6 +111,8 @@ class EvaluationFormSerializer(ScopedEvaluationSerializer):
     created_by_name = serializers.CharField(
         source='created_by.email', read_only=True
     )
+    assignments_count = serializers.SerializerMethodField()
+    completed_assignments_count = serializers.SerializerMethodField()
 
     class Meta:
         model = EvaluationForm
@@ -118,11 +120,18 @@ class EvaluationFormSerializer(ScopedEvaluationSerializer):
             'id', 'organization_id', 'title', 'description',
             'start_date', 'end_date', 'created_by', 'created_by_name',
             'status', 'is_deleted', 'created_at', 'updated_at',
-            'questions',
+            'questions', 'assignments_count', 'completed_assignments_count',
         ]
         read_only_fields = [
             'id', 'created_by', 'is_deleted', 'created_at', 'updated_at',
+            'assignments_count', 'completed_assignments_count',
         ]
+
+    def get_assignments_count(self, obj):
+        return getattr(obj, 'assignments_count', 0)
+
+    def get_completed_assignments_count(self, obj):
+        return getattr(obj, 'completed_assignments_count', 0)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

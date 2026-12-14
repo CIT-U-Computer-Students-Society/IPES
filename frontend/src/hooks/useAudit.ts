@@ -143,14 +143,24 @@ export const useAuditLogs = (params?: {
   });
 };
 
-// Fetch recent audit logs (last 100)
-export const useRecentAuditLogs = (organizationId?: number) => {
+// Fetch recent audit logs (default last 50, optional limit)
+export const useRecentAuditLogs = (organizationId?: number, limit?: number) => {
   const { activeOrganizationId } = useOrganizationState();
   const effectiveOrgId = organizationId ?? (activeOrganizationId ?? undefined);
-  const queryString = effectiveOrgId !== undefined ? `?organization_id=${effectiveOrgId}` : '';
+  const searchParams = new URLSearchParams();
+  if (effectiveOrgId !== undefined) {
+    searchParams.append('organization_id', String(effectiveOrgId));
+  }
+  if (limit !== undefined) {
+    searchParams.append('limit', String(limit));
+  }
+  const qs = searchParams.toString();
+  const queryString = qs ? `?${qs}` : '';
 
   return useQuery({
-    queryKey: ['audit', 'recent', effectiveOrgId ?? null],
+    queryKey: limit !== undefined
+      ? ['audit', 'recent', effectiveOrgId ?? null, limit]
+      : ['audit', 'recent', effectiveOrgId ?? null],
     queryFn: async () => {
       const response = await api.get(`/audit/recent/${queryString}`);
       const data = await response.json() as { results: AuditLog[] } | AuditLog[];

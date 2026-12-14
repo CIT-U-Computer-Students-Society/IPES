@@ -1,4 +1,3 @@
-import { calculateCompletionStats } from "@/lib/dashboardStats";
 import { Link } from "react-router-dom";
 import {
   Users,
@@ -6,22 +5,15 @@ import {
   CheckCircle2,
   AlertTriangle,
   TrendingUp,
-  ArrowRight,
   BarChart3,
   Clock,
-  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useUsers } from "@/hooks/useUsers";
-import { useAssignments } from "@/hooks/useEvaluations";
-import { usePendingAccomplishments } from "@/hooks/usePortfolio";
 import { useRecentAuditLogs, formatAuditAction } from "@/hooks/useAudit";
 import { useUnitCompletionStats, useAnalyticsSummary } from "@/hooks/useOrganizations";
-import type { User } from "@/hooks/useUsers";
-import { type EvaluationAssignment } from "@/hooks/useEvaluations";
 import { type AuditLog } from "@/hooks/useAudit";
 import { type UnitCompletionStats } from "@/hooks/useOrganizations";
 
@@ -130,19 +122,19 @@ const UnitProgress = ({ name, completed, isLoading }: {
 };
 
 const AdminDashboard = () => {
-  // Fetch data from API
-  const { data: users, isLoading: usersLoading } = useUsers({ is_active: true });
-  const { data: assignments, isLoading: assignmentsLoading } = useAssignments();
-  const { data: pendingAccomplishments, isLoading: accomplishmentsLoading } = usePendingAccomplishments();
-  const { data: recentActivity, isLoading: activityLoading } = useRecentAuditLogs();
+  // Fetch aggregated dashboard stats instead of paging through entire org tables
+  const { data: analyticsSummary, isLoading: summaryLoading } = useAnalyticsSummary();
+  const { data: recentActivity, isLoading: activityLoading } = useRecentAuditLogs(undefined, 5);
   const { data: unitStats, isLoading: unitStatsLoading } = useUnitCompletionStats();
 
-  // Calculate stats
-  const totalOfficers = users?.length || 0;
-  const { activeEvaluations, completedEvaluations, completionRate } = calculateCompletionStats(assignments);
-  const pendingReview = pendingAccomplishments?.length || 0;
-
-
+  // Derive stats from server-aggregated summary
+  const totalOfficers = analyticsSummary?.total_users ?? 0;
+  const activeEvaluations =
+    (analyticsSummary?.pending_assignments ?? 0) +
+    (analyticsSummary?.in_progress_assignments ?? 0);
+  const completedEvaluations = analyticsSummary?.completed_assignments ?? 0;
+  const completionRate = Math.round(analyticsSummary?.overall_completion_rate ?? 0);
+  const pendingReview = analyticsSummary?.pending_accomplishments ?? 0;
 
   // Use real unit progress data from API
   const unitProgress = unitStats?.map((stat: UnitCompletionStats) => ({
@@ -168,8 +160,6 @@ const AdminDashboard = () => {
     }] : []),
   ];
 
-  const isLoading = usersLoading || assignmentsLoading || accomplishmentsLoading || activityLoading || unitStatsLoading;
-
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -188,7 +178,7 @@ const AdminDashboard = () => {
           change="Active users"
           icon={Users}
           color="primary"
-          isLoading={usersLoading}
+          isLoading={summaryLoading}
         />
         <StatCard
           label="Active Evaluations"
@@ -196,7 +186,7 @@ const AdminDashboard = () => {
           change="In progress"
           icon={ClipboardList}
           color="warning"
-          isLoading={assignmentsLoading}
+          isLoading={summaryLoading}
         />
         <StatCard
           label="Completion Rate"
@@ -204,7 +194,7 @@ const AdminDashboard = () => {
           change={`${completedEvaluations} completed`}
           icon={CheckCircle2}
           color="success"
-          isLoading={assignmentsLoading}
+          isLoading={summaryLoading}
         />
         <StatCard
           label="Pending Review"
@@ -212,7 +202,7 @@ const AdminDashboard = () => {
           change="Accomplishments"
           icon={AlertTriangle}
           color="accent"
-          isLoading={accomplishmentsLoading}
+          isLoading={summaryLoading}
         />
       </div>
 
@@ -261,7 +251,7 @@ const AdminDashboard = () => {
                 key={unit.name}
                 name={unit.name}
                 completed={unit.completed}
-                isLoading={isLoading}
+                isLoading={unitStatsLoading}
               />
             ))}
           </div>

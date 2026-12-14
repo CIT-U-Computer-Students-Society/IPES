@@ -40,6 +40,8 @@ export interface EvaluationForm {
   status: EvaluationFormStatus;
   is_deleted: boolean;
   questions?: Question[];
+  assignments_count?: number;
+  completed_assignments_count?: number;
   created_at: string;
   updated_at: string;
 }

@@ -202,3 +202,8 @@ class GenerationAnalyticsTests(EvaluationFixtures, APITestCase):
             response = self.client.get(url)
         self.assertEqual(len(response.data['results']), 6)
         self.assertEqual(len(expanded), len(baseline))
+        first_form_row = next(
+            row for row in response.data['results'] if row['id'] == self.form.pk
+        )
+        self.assertEqual(first_form_row['assignments_count'], 1)
+        self.assertEqual(first_form_row['completed_assignments_count'], 0)

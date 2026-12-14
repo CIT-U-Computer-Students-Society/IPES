@@ -141,6 +141,7 @@ export const useCreateAccomplishment = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accomplishments'] });
       queryClient.invalidateQueries({ queryKey: ['accomplishments', 'my'] });
+      queryClient.invalidateQueries({ queryKey: ['organizations', 'analytics'] });
     },
   });
 };
@@ -173,6 +174,7 @@ export const useDeleteAccomplishment = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accomplishments'] });
       queryClient.invalidateQueries({ queryKey: ['accomplishments', 'my'] });
+      queryClient.invalidateQueries({ queryKey: ['organizations', 'analytics'] });
     },
   });
 };
@@ -189,6 +191,7 @@ export const useVerifyAccomplishment = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accomplishments'] });
       queryClient.invalidateQueries({ queryKey: ['accomplishments', 'pending'] });
+      queryClient.invalidateQueries({ queryKey: ['organizations', 'analytics'] });
     },
   });
 };
