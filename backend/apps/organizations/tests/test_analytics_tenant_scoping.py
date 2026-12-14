@@ -4,6 +4,8 @@ Covers Issue #269.
 """
 
 from datetime import date, timedelta
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -11,9 +13,10 @@ from rest_framework.test import APITestCase
 
 from apps.evaluations.models import EvaluationAssignment, EvaluationForm
 from apps.organizations.models import (
-    Membership, Organization, OrganizationRole, OrganizationUnit,
+    JoinRequest, Membership, Organization, OrganizationRole, OrganizationUnit,
     PositionType, UnitType,
 )
+from apps.portfolio.models import Accomplishment
 from apps.users.models import User
 
 
@@ -324,3 +327,75 @@ class AnalyticsTenantScopingTests(APITestCase):
         ).values('user_id').distinct().count()
         self.assertEqual(roles_count, 2)
         self.assertEqual(response.data['total_users'], 2)
+
+    def test_unit_completion_stats_query_count_is_constant_across_units(self):
+        self.client.force_authenticate(self.admin_a)
+        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org_a.id))
+
+        with CaptureQueriesContext(connection) as baseline:
+            resp_small = self.client.get(self.unit_stats_url)
+        self.assertEqual(resp_small.status_code, status.HTTP_200_OK)
+
+        today = timezone.now().date()
+        for i in range(8):
+            unit = OrganizationUnit.objects.create(
+                name=f'Extra Unit {i}',
+                organization_id=self.org_a,
+                type_id=self.unit_type_a,
+                is_active=True,
+            )
+            member = User.objects.create_user(
+                username=f'unit_member_{i}',
+                email=f'unit_member_{i}@test.org',
+            )
+            OrganizationRole.objects.create(
+                user=member, organization=self.org_a, role='Member',
+                is_active=True,
+            )
+            Membership.objects.create(
+                user_id=member, unit_id=unit,
+                position_id=self.pos_a, is_active=True, date_start=today,
+            )
+            EvaluationAssignment.objects.create(
+                evaluator_id=self.evaluator,
+                evaluatee_id=member,
+                form_id=self.form_a,
+                status='Pending',
+            )
+
+        with CaptureQueriesContext(connection) as expanded:
+            resp_large = self.client.get(self.unit_stats_url)
+        self.assertEqual(resp_large.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(resp_large.data), 9)
+        self.assertEqual(len(expanded), len(baseline))
+
+    def test_analytics_summary_pending_counts_scoped_to_admins(self):
+        Accomplishment.objects.create(
+            user_id=self.member_shared,
+            organization_id=self.org_a,
+            title='Pending item',
+            description='Details',
+            type='project',
+            date_completed=timezone.now(),
+            status='Pending',
+        )
+        applicant = User.objects.create_user(
+            username='join_applicant', email='applicant@test.org'
+        )
+        JoinRequest.objects.create(
+            user=applicant, organization=self.org_a, status='Pending'
+        )
+
+        self.client.force_authenticate(self.admin_a)
+        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org_a.id))
+        admin_resp = self.client.get(self.analytics_url)
+        self.assertEqual(admin_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(admin_resp.data['pending_accomplishments'], 1)
+        self.assertEqual(admin_resp.data['pending_join_requests'], 1)
+
+        self.client.force_authenticate(self.member_shared)
+        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org_a.id))
+        member_resp = self.client.get(self.analytics_url)
+        self.assertEqual(member_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(member_resp.data['pending_accomplishments'], 0)
+        self.assertEqual(member_resp.data['pending_join_requests'], 0)

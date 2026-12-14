@@ -3,7 +3,7 @@ Organization ViewSet — CRUD, join-by-code, member management, analytics.
 """
 
 from django.db import transaction
-from django.db.models import F, Value
+from django.db.models import Count, F, Q, Value
 from django.db.models.functions import Greatest
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -502,45 +502,63 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         from apps.evaluations.models import EvaluationAssignment
 
         org_id = active_organization(request)
-        units = OrganizationUnit.objects.filter(
-            organization_id=org_id, is_active=True
+        units = list(
+            OrganizationUnit.objects.filter(
+                organization_id=org_id, is_active=True
+            ).select_related('type_id')
         )
+        if not units:
+            return Response([])
+
+        unit_ids = [unit.id for unit in units]
+        members_by_unit = {uid: set() for uid in unit_ids}
+        all_member_ids = set()
+        for unit_id, user_id in (
+            Membership.objects.filter(
+                unit_id_id__in=unit_ids,
+                is_active=True,
+                user_id__is_active=True,
+            )
+            .values_list('unit_id_id', 'user_id_id')
+            .distinct()
+        ):
+            members_by_unit[unit_id].add(user_id)
+            all_member_ids.add(user_id)
+
+        counts_by_evaluatee = {}
+        if all_member_ids:
+            rows = (
+                EvaluationAssignment.objects.filter(
+                    form_id__organization_id=org_id,
+                    form_id__is_deleted=False,
+                    evaluatee_id_id__in=all_member_ids,
+                )
+                .exclude(status=EvaluationAssignment.Status.CANCELLED)
+                .values('evaluatee_id_id')
+                .annotate(
+                    total=Count('id'),
+                    completed=Count(
+                        'id',
+                        filter=Q(status=EvaluationAssignment.Status.COMPLETED),
+                    ),
+                )
+            )
+            counts_by_evaluatee = {
+                row['evaluatee_id_id']: (row['total'], row['completed'])
+                for row in rows
+            }
 
         stats = []
         for unit in units:
-            member_user_ids = list(
-                Membership.objects.filter(
-                    unit_id=unit,
-                    is_active=True,
-                    user_id__is_active=True,
-                )
-                .values_list('user_id', flat=True)
-                .distinct()
+            member_user_ids = members_by_unit[unit.id]
+            total = sum(
+                counts_by_evaluatee.get(uid, (0, 0))[0]
+                for uid in member_user_ids
             )
-
-            if not member_user_ids:
-                stats.append({
-                    'unit_id': unit.id,
-                    'unit_name': unit.name,
-                    'unit_type': unit.type_id.name if unit.type_id else None,
-                    'total_members': 0,
-                    'total_assignments': 0,
-                    'completed_assignments': 0,
-                    'completion_percentage': 0,
-                })
-                continue
-
-            assignments = EvaluationAssignment.objects.filter(
-                form_id__organization_id=org_id,
-                form_id__is_deleted=False,
-                evaluatee_id__in=member_user_ids,
-            ).exclude(status=EvaluationAssignment.Status.CANCELLED)
-
-            total = assignments.count()
-            completed = assignments.filter(
-                status=EvaluationAssignment.Status.COMPLETED
-            ).count()
-
+            completed = sum(
+                counts_by_evaluatee.get(uid, (0, 0))[1]
+                for uid in member_user_ids
+            )
             completion_percentage = (
                 round((completed / total * 100), 1) if total > 0 else 0
             )
@@ -566,6 +584,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         dashboard.
         """
         from apps.evaluations.models import EvaluationAssignment
+        from apps.portfolio.models import Accomplishment
 
         org_id = active_organization(request)
 
@@ -592,28 +611,50 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         )
 
         member_user_ids = memberships_qs.values_list('user_id', flat=True)
-        assignments = EvaluationAssignment.objects.filter(
-            form_id__organization_id=org_id,
-            form_id__is_deleted=False,
-            evaluatee_id__in=member_user_ids,
-        ).exclude(status=EvaluationAssignment.Status.CANCELLED)
+        assignment_counts = (
+            EvaluationAssignment.objects.filter(
+                form_id__organization_id=org_id,
+                form_id__is_deleted=False,
+                evaluatee_id__in=member_user_ids,
+            )
+            .exclude(status=EvaluationAssignment.Status.CANCELLED)
+            .aggregate(
+                total=Count('id'),
+                completed=Count(
+                    'id',
+                    filter=Q(status=EvaluationAssignment.Status.COMPLETED),
+                ),
+                in_progress=Count(
+                    'id',
+                    filter=Q(status=EvaluationAssignment.Status.IN_PROGRESS),
+                ),
+                pending=Count(
+                    'id',
+                    filter=Q(status=EvaluationAssignment.Status.PENDING),
+                ),
+            )
+        )
 
-        total_assignments = assignments.count()
-        completed_assignments = assignments.filter(
-            status=EvaluationAssignment.Status.COMPLETED
-        ).count()
-        in_progress_assignments = assignments.filter(
-            status=EvaluationAssignment.Status.IN_PROGRESS
-        ).count()
-        pending_assignments = assignments.filter(
-            status=EvaluationAssignment.Status.PENDING
-        ).count()
+        total_assignments = assignment_counts['total']
+        completed_assignments = assignment_counts['completed']
+        in_progress_assignments = assignment_counts['in_progress']
+        pending_assignments = assignment_counts['pending']
 
         overall_completion = (
             round((completed_assignments / total_assignments * 100), 1)
             if total_assignments > 0
             else 0
         )
+
+        pending_accomplishments = 0
+        pending_join_requests = 0
+        if is_organization_admin(request, org_id):
+            pending_accomplishments = Accomplishment.objects.filter(
+                organization_id=org_id, status='Pending'
+            ).count()
+            pending_join_requests = JoinRequest.objects.filter(
+                organization_id=org_id, status='Pending'
+            ).count()
 
         return Response({
             'total_organizations': 1,
@@ -625,4 +666,6 @@ class OrganizationViewSet(viewsets.ModelViewSet):
             'in_progress_assignments': in_progress_assignments,
             'pending_assignments': pending_assignments,
             'overall_completion_rate': overall_completion,
+            'pending_accomplishments': pending_accomplishments,
+            'pending_join_requests': pending_join_requests,
         })
