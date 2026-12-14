@@ -34,7 +34,14 @@ const AdminUsers = lazy(() => import("./pages/admin/Users"));
 const AdminAuditLog = lazy(() => import("./pages/admin/AuditLog"));
 const AdminSettings = lazy(() => import("./pages/admin/Settings"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30 * 1000,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const App = () => (
   <ThemeProvider>

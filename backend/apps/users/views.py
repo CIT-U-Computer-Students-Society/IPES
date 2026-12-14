@@ -3,6 +3,7 @@ from rest_framework.decorators import action, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.contrib.auth import login, logout
+from django.db.models import Prefetch
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -156,11 +157,35 @@ class UserViewSet(viewsets.ModelViewSet):
         ).exists()
         if not (actor.is_staff or actor.is_superuser or is_org_admin):
             return User.objects.none()
-        return User.objects.filter(
-            organization_roles__organization_id=org_id,
-            organization_roles__is_active=True,
-            organization_roles__organization__is_active=True,
-        ).distinct().order_by('id')
+        from apps.organizations.models import Membership, OrganizationRole
+
+        tenant_roles = Prefetch(
+            'organization_roles',
+            queryset=OrganizationRole.objects.filter(
+                organization_id=org_id,
+                is_active=True,
+                organization__is_active=True,
+            ).select_related('organization'),
+            to_attr='_prefetched_tenant_roles',
+        )
+        tenant_memberships = Prefetch(
+            'memberships',
+            queryset=Membership.objects.filter(
+                unit_id__organization_id=org_id,
+                is_active=True,
+            ).select_related('unit_id', 'position_id'),
+            to_attr='_prefetched_tenant_memberships',
+        )
+        return (
+            User.objects.filter(
+                organization_roles__organization_id=org_id,
+                organization_roles__is_active=True,
+                organization_roles__organization__is_active=True,
+            )
+            .prefetch_related(tenant_roles, tenant_memberships)
+            .distinct()
+            .order_by('id')
+        )
     
     def perform_create(self, serializer):
         """Log user creation"""

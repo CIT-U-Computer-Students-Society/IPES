@@ -3,6 +3,7 @@ EvaluationForm ViewSet — CRUD, lifecycle actions, question sync, and analytics
 """
 
 from django.db import transaction
+from django.db.models import Count, Q
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -66,6 +67,20 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
 
         return (
             queryset.select_related('created_by')
+            .annotate(
+                assignments_count=Count(
+                    'evaluationassignment',
+                    filter=~Q(
+                        evaluationassignment__status=EvaluationAssignment.Status.CANCELLED
+                    ),
+                ),
+                completed_assignments_count=Count(
+                    'evaluationassignment',
+                    filter=Q(
+                        evaluationassignment__status=EvaluationAssignment.Status.COMPLETED
+                    ),
+                ),
+            )
             .prefetch_related('questions')
             .order_by('-id')
         )

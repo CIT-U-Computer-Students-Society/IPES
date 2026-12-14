@@ -25,7 +25,10 @@ export const useUnitCompletionStats = (organizationId?: number) => {
 };
 
 // Fetch analytics summary
-export const useAnalyticsSummary = (organizationId?: number) => {
+export const useAnalyticsSummary = (
+  organizationId?: number,
+  options?: { enabled?: boolean }
+) => {
   const { activeOrganizationId } = useOrganizationState();
   const effectiveOrgId = organizationId || activeOrganizationId;
 
@@ -37,7 +40,7 @@ export const useAnalyticsSummary = (organizationId?: number) => {
       const response = await api.get(`/organizations/analytics_summary/${queryString}`);
       return response.json() as Promise<AnalyticsSummary>;
     },
-    enabled: !!effectiveOrgId,
+    enabled: Boolean(effectiveOrgId) && (options?.enabled ?? true),
   });
 };
 

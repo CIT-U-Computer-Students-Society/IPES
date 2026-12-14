@@ -32,23 +32,41 @@ class UserSerializer(serializers.ModelSerializer):
         Membership rows are supplementary — they provide position/unit data only.
         """
         try:
-            active_org_roles = self.membership_roles(obj)
+            active_org_roles = list(self.membership_roles(obj))
         except Exception:
             return []
+
+        if not active_org_roles:
+            return []
+
+        org_ids = [org_role.organization_id for org_role in active_org_roles]
+        prefetched_memberships = getattr(obj, '_prefetched_tenant_memberships', None)
+        if prefetched_memberships is not None:
+            allowed_org_ids = set(org_ids)
+            raw_memberships = [
+                m for m in prefetched_memberships
+                if m.unit_id and m.unit_id.organization_id_id in allowed_org_ids
+            ]
+        else:
+            raw_memberships = list(
+                obj.memberships.filter(
+                    unit_id__organization_id_id__in=org_ids,
+                    is_active=True,
+                ).select_related('unit_id', 'position_id')
+            )
+
+        memberships_by_org = {}
+        for m in raw_memberships:
+            memberships_by_org.setdefault(m.unit_id.organization_id_id, []).append(m)
 
         result = []
         for org_role in active_org_roles:
             org = org_role.organization
+            org_memberships = memberships_by_org.get(org.id, [])
 
-            # Get all active Membership rows for this user in this org (for position info)
-            memberships = obj.memberships.filter(
-                unit_id__organization_id=org,
-                is_active=True
-            ).select_related('unit_id', 'position_id')
-
-            if memberships.exists():
+            if org_memberships:
                 # One entry per position/unit the user holds in this org
-                for m in memberships:
+                for m in org_memberships:
                     result.append({
                         'id': m.id,
                         'organization_id': org.id,
@@ -88,8 +106,14 @@ class TenantUserSerializer(UserSerializer):
         request = self.context.get('request')
         org_id = request.headers.get('X-Organization-Id', '') if request else ''
         if not str(org_id).isascii() or not str(org_id).isdigit():
-            return obj.organization_roles.none()
-        return super().membership_roles(obj).filter(organization_id=int(org_id))
+            return []
+        parsed_org_id = int(org_id)
+        prefetched = getattr(obj, '_prefetched_tenant_roles', None)
+        if prefetched is not None and all(
+            r.organization_id == parsed_org_id for r in prefetched
+        ):
+            return prefetched
+        return super().membership_roles(obj).filter(organization_id=parsed_org_id)
 
 
 class UserCreateSerializer(serializers.ModelSerializer):

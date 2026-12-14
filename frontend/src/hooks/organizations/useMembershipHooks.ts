@@ -57,6 +57,7 @@ export const useRejectJoinRequest = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['join-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['organizations', 'analytics'] });
     }
   });
 };

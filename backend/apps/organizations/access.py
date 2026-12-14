@@ -28,9 +28,17 @@ def active_organization(request):
 
 
 def is_organization_admin(request, org_id):
-    return request.user.is_superuser or OrganizationRole.objects.filter(
-        user=request.user, organization_id=org_id, role='Admin', is_active=True,
-    ).exists()
+    if request.user.is_superuser:
+        return True
+    cache = getattr(request, '_verified_admin_orgs', None)
+    if cache is None:
+        cache = {}
+        request._verified_admin_orgs = cache
+    if org_id not in cache:
+        cache[org_id] = OrganizationRole.objects.filter(
+            user=request.user, organization_id=org_id, role='Admin', is_active=True,
+        ).exists()
+    return cache[org_id]
 
 
 def require_organization_admin(request):

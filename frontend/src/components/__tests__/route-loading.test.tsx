@@ -33,6 +33,7 @@ vi.mock('@/hooks/useUsers', async (importOriginal) => {
   };
 });
 vi.mock('@/hooks/useOrganizations', () => ({
+  useAnalyticsSummary: () => ({ data: undefined }),
   usePendingJoinRequests: () => ({ data: [] }),
 }));
 vi.mock('@/hooks/usePortfolio', () => ({

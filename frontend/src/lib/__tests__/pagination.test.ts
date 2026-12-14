@@ -81,5 +81,63 @@ describe('pagination traversal (#273)', () => {
       expect(api.get).toHaveBeenNthCalledWith(1, '/users/');
       expect(api.get).toHaveBeenNthCalledWith(2, '/users/?page=2');
     });
+
+    it('fetches remaining numbered pages concurrently while preserving page order', async () => {
+      let inFlight = 0;
+      let maxInFlight = 0;
+
+      vi.mocked(api.get).mockImplementation(async (endpoint: string) => {
+        if (endpoint === '/items/?org=1') {
+          return {
+            json: async () => ({
+              count: 100,
+              next: 'http://127.0.0.1:8000/api/items/?org=1&page=2',
+              results: Array.from({ length: 20 }, (_, i) => ({ id: i + 1 })),
+            }),
+          } as Response;
+        }
+        const match = endpoint.match(/page=(\d+)/);
+        const page = match ? Number(match[1]) : 1;
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        // Resolve later pages faster than earlier ones to prove ordering is preserved
+        await new Promise((resolve) => setTimeout(resolve, (6 - page) * 5));
+        inFlight -= 1;
+        const start = (page - 1) * 20;
+        return {
+          json: async () => ({
+            count: 100,
+            next: page < 5 ? `http://127.0.0.1:8000/api/items/?org=1&page=${page + 1}` : null,
+            results: Array.from({ length: 20 }, (_, i) => ({ id: start + i + 1 })),
+          }),
+        } as Response;
+      });
+
+      const results = await fetchAllPages<{ id: number }>('/items/?org=1');
+      expect(results).toHaveLength(100);
+      expect(results.map((r) => r.id)).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+      expect(maxInFlight).toBeGreaterThan(1);
+      expect(api.get).toHaveBeenCalledTimes(5);
+    });
+
+    it('falls back to sequential traversal when total count is absent', async () => {
+      vi.mocked(api.get)
+        .mockResolvedValueOnce({
+          json: async () => ({
+            next: 'http://127.0.0.1:8000/api/cursor/?cursor=abc',
+            results: [{ id: 1 }],
+          }),
+        } as Response)
+        .mockResolvedValueOnce({
+          json: async () => ({
+            next: null,
+            results: [{ id: 2 }],
+          }),
+        } as Response);
+
+      const results = await fetchAllPages<{ id: number }>('/cursor/');
+      expect(results).toEqual([{ id: 1 }, { id: 2 }]);
+      expect(api.get).toHaveBeenCalledTimes(2);
+    });
   });
 });
