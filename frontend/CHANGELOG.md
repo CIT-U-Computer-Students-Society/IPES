@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.3](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.2...web-v4.0.3) (2026-12-14)
+
+
+### Performance
+
+* **frontend:** default full-page fetches to 200 items and cache CSRF tokens ([10eed9a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/10eed9a3a8d6c3970f26aaff259618db3e88b447))
+* **frontend:** paginate admin audit log, assignment matrix, and accomplishments server-side ([70ffe15](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/70ffe155e983865e73ca23a897b2423048d2311b))
+
 ## [4.0.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.1...web-v4.0.2) (2026-12-14)
 
 
