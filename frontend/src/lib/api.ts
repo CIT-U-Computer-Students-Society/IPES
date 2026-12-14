@@ -101,33 +101,83 @@ export const apiRequest = async (
   new Headers(options.headers).forEach((value, name) => headers.set(name, value));
   headers.delete('Authorization');
   const method = (options.method || 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+  const isMutation = !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method);
+  const usedCachedCsrf = isMutation && cachedCsrfToken !== null;
+  if (isMutation) {
     headers.set('X-CSRFToken', await getCsrfToken());
   }
 
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     ...options,
     headers,
     credentials: 'include',
   });
 
   if (!response.ok) {
-    let data;
+    let data: unknown;
     try {
       data = await response.json();
     } catch {
       data = null;
     }
-    throw new ApiError(response.status, response.statusText, data);
+
+    // If a cached CSRF token was rotated (e.g., by another tab), refresh once
+    // and retry only on explicit Django/DRF CSRF failures.
+    if (isMutation && usedCachedCsrf && response.status === 403 && isCsrfFailure(data)) {
+      clearCsrfTokenCache();
+      headers.set('X-CSRFToken', await getCsrfToken(true));
+      response = await fetch(url, {
+        ...options,
+        headers,
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        let retryData: unknown;
+        try {
+          retryData = await response.json();
+        } catch {
+          retryData = null;
+        }
+        throw new ApiError(response.status, response.statusText, retryData);
+      }
+    } else {
+      throw new ApiError(response.status, response.statusText, data);
+    }
+  }
+
+  // Django rotates the CSRF secret on authentication state changes.
+  if (
+    isMutation &&
+    (endpoint.startsWith('/auth/login') ||
+      endpoint.startsWith('/auth/register') ||
+      endpoint.startsWith('/auth/logout'))
+  ) {
+    clearCsrfTokenCache();
   }
 
   return response;
 };
 
-// Share only in-flight bootstraps. Fetch again for each mutation so login,
-// logout, or another tab rotating the CSRF cookie cannot leave a cached token.
+// Cache the masked CSRF token in memory to avoid an extra /auth/csrf/ round-trip
+// before every mutation. Auth transitions clear it, and cross-tab rotations trigger
+// a single refresh + retry on explicit CSRF 403 responses.
+let cachedCsrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
-const getCsrfToken = (): Promise<string> => {
+
+export const clearCsrfTokenCache = (): void => {
+  cachedCsrfToken = null;
+};
+
+const isCsrfFailure = (data: unknown): boolean => {
+  if (!data || typeof data !== 'object') return false;
+  const detail = (data as Record<string, unknown>).detail;
+  return typeof detail === 'string' && detail.toLowerCase().includes('csrf');
+};
+
+const getCsrfToken = (forceRefresh = false): Promise<string> => {
+  if (!forceRefresh && cachedCsrfToken) {
+    return Promise.resolve(cachedCsrfToken);
+  }
   if (!csrfRequest) {
     csrfRequest = (async () => {
       const response = await fetch(getApiUrl('/auth/csrf/'), {
@@ -138,6 +188,7 @@ const getCsrfToken = (): Promise<string> => {
       if (typeof data.csrfToken !== 'string' || !data.csrfToken) {
         throw new Error('Unable to initialize request protection. Please retry.');
       }
+      cachedCsrfToken = data.csrfToken;
       return data.csrfToken;
     })().finally(() => { csrfRequest = null; });
   }

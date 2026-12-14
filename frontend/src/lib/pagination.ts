@@ -23,6 +23,49 @@ export function extractEndpoint(nextUrl: string): string {
 }
 
 const PAGE_FETCH_CONCURRENCY = 6;
+export const DEFAULT_FULL_FETCH_PAGE_SIZE = 200;
+
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export function withDefaultPageSize(
+  endpoint: string,
+  pageSize: number = DEFAULT_FULL_FETCH_PAGE_SIZE
+): string {
+  try {
+    const url = new URL(endpoint, 'http://localhost');
+    if (!url.searchParams.has('page_size')) {
+      url.searchParams.set('page_size', String(pageSize));
+    }
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return endpoint;
+  }
+}
+
+export async function fetchPage<T>(endpoint: string): Promise<PaginatedResponse<T>> {
+  const response = await api.get(endpoint);
+  const data = await response.json() as Partial<PaginatedResponse<T>> | T[];
+  if (Array.isArray(data)) {
+    return {
+      count: data.length,
+      next: null,
+      previous: null,
+      results: data,
+    };
+  }
+  const results = Array.isArray(data.results) ? data.results : [];
+  return {
+    count: typeof data.count === 'number' ? data.count : results.length,
+    next: data.next ?? null,
+    previous: data.previous ?? null,
+    results,
+  };
+}
 
 function buildPageEndpoint(nextEndpoint: string, pageNumber: number): string | null {
   try {
@@ -38,7 +81,8 @@ function buildPageEndpoint(nextEndpoint: string, pageNumber: number): string | n
 }
 
 export async function fetchAllPages<T>(initialEndpoint: string): Promise<T[]> {
-  const firstResponse = await api.get(initialEndpoint);
+  const sizedEndpoint = withDefaultPageSize(initialEndpoint);
+  const firstResponse = await api.get(sizedEndpoint);
   const firstData = await firstResponse.json() as {
     count?: number;
     results?: T[];
@@ -94,7 +138,7 @@ export async function fetchAllPages<T>(initialEndpoint: string): Promise<T[]> {
   // Fallback to sequential next-link traversal when total count is unavailable
   // or pagination uses non-numeric cursors.
   let endpoint: string | null = nextEndpoint;
-  const seenEndpoints = new Set<string>([initialEndpoint]);
+  const seenEndpoints = new Set<string>([sizedEndpoint]);
 
   while (endpoint) {
     if (seenEndpoints.has(endpoint)) {

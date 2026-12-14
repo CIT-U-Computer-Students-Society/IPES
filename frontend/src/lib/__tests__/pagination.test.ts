@@ -78,8 +78,17 @@ describe('pagination traversal (#273)', () => {
       expect(results[0]).toEqual({ id: 1 });
       expect(results[24]).toEqual({ id: 25 });
       expect(api.get).toHaveBeenCalledTimes(2);
-      expect(api.get).toHaveBeenNthCalledWith(1, '/users/');
+      expect(api.get).toHaveBeenNthCalledWith(1, '/users/?page_size=200');
       expect(api.get).toHaveBeenNthCalledWith(2, '/users/?page=2');
+    });
+
+    it('preserves an explicit page_size query parameter', async () => {
+      vi.mocked(api.get).mockResolvedValueOnce({
+        json: async () => ({ count: 2, next: null, results: [{ id: 1 }, { id: 2 }] }),
+      } as Response);
+
+      await fetchAllPages('/users/?page_size=50');
+      expect(api.get).toHaveBeenCalledWith('/users/?page_size=50');
     });
 
     it('fetches remaining numbered pages concurrently while preserving page order', async () => {
@@ -87,11 +96,11 @@ describe('pagination traversal (#273)', () => {
       let maxInFlight = 0;
 
       vi.mocked(api.get).mockImplementation(async (endpoint: string) => {
-        if (endpoint === '/items/?org=1') {
+        if (endpoint === '/items/?org=1&page_size=200') {
           return {
             json: async () => ({
               count: 100,
-              next: 'http://127.0.0.1:8000/api/items/?org=1&page=2',
+              next: 'http://127.0.0.1:8000/api/items/?org=1&page=2&page_size=200',
               results: Array.from({ length: 20 }, (_, i) => ({ id: i + 1 })),
             }),
           } as Response;
