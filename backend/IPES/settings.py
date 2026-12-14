@@ -130,6 +130,8 @@ DATABASES = {
         "PASSWORD": config('DB_PASSWORD'),
         "HOST": config('DB_HOST', default='127.0.0.1'),
         "PORT": config('DB_PORT', default='5432'),
+        "CONN_MAX_AGE": config('DB_CONN_MAX_AGE', default=0 if DEBUG else 600, cast=int),
+        "CONN_HEALTH_CHECKS": True,
         "OPTIONS": {
             "sslmode": config('DB_SSLMODE', default='require' if not DEBUG else 'prefer'),
         },
@@ -270,6 +272,6 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'DEFAULT_PAGINATION_CLASS': 'IPES.pagination.FlexiblePageNumberPagination',
     'PAGE_SIZE': 20,
 }
