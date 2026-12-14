@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.1...web-v4.0.2) (2026-12-14)
+
+
+### Performance
+
+* **frontend:** parallelize multi-page fetches and configure React Query staleTime ([bc4fd23](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/bc4fd23f650efeee0da0095a063bf18ba2ce5485))
+* **frontend:** replace admin full-table over-fetching with aggregated summaries ([7ea9b41](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/7ea9b415f123f99d638e9b1264e92cca059e0e14))
+
 ## [4.0.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.0...web-v4.0.1) (2026-12-13)
 
 
