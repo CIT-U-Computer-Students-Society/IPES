@@ -19,8 +19,11 @@ export interface AnalyticsSummary {
   total_users: number;
   total_assignments: number;
   completed_assignments: number;
+  in_progress_assignments?: number;
   pending_assignments: number;
   overall_completion_rate: number;
+  pending_accomplishments?: number;
+  pending_join_requests?: number;
 }
 
 export interface Organization {

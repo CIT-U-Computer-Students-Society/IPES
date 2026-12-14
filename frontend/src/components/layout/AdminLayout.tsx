@@ -3,8 +3,7 @@ import { Suspense, useState } from "react";
 import { Link, useLocation, Outlet, Navigate } from "react-router-dom";
 import { resolveOrgPrimaryMembership, useCurrentUser, useLogout } from "@/hooks/useUsers";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
-import { usePendingJoinRequests } from "@/hooks/useOrganizations";
-import { usePendingAccomplishments } from "@/hooks/usePortfolio";
+import { useAnalyticsSummary } from "@/hooks/useOrganizations";
 import {
   LayoutDashboard,
   Users,
@@ -62,15 +61,12 @@ const AdminLayout = () => {
     activeMembership?.role === 'Admin'
   );
 
-  const { data: pendingRequests } = usePendingJoinRequests(undefined, {
-    enabled: isConfirmedAdmin,
-  });
-  const { data: pendingAccomplishments } = usePendingAccomplishments(undefined, {
+  const { data: analyticsSummary } = useAnalyticsSummary(undefined, {
     enabled: isConfirmedAdmin,
   });
 
-  const pendingJoinCount = pendingRequests?.length || 0;
-  const pendingAccomplishmentCount = pendingAccomplishments?.length || 0;
+  const pendingJoinCount = analyticsSummary?.pending_join_requests ?? 0;
+  const pendingAccomplishmentCount = analyticsSummary?.pending_accomplishments ?? 0;
 
   if (isLoading) {
     return (

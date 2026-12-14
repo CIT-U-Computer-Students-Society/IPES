@@ -65,6 +65,14 @@ describe('useAudit hooks tenant scoping and query keys', () => {
     expect(api.get).toHaveBeenCalledWith('/audit/recent/?organization_id=42');
   });
 
+  it('useRecentAuditLogs forwards optional limit param', async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useRecentAuditLogs(42, 5), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(api.get).toHaveBeenCalledWith('/audit/recent/?organization_id=42&limit=5');
+  });
+
   it('useAuditLogsByUser includes tenant in queryKey and request params', async () => {
     const { wrapper } = createWrapper();
     const { result } = renderHook(() => useAuditLogsByUser(10), { wrapper });
