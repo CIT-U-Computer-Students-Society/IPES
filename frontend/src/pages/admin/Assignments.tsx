@@ -39,25 +39,35 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { useForms, useAssignments } from "@/hooks/useEvaluations";
+import { PaginationControls } from "@/components/PaginationControls";
+import { useForms, usePaginatedAssignments } from "@/hooks/useEvaluations";
+
+const ASSIGNMENTS_PAGE_SIZE = 25;
 
 const AdminAssignments = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFormId, setSelectedFormId] = useState<number | null>(null);
+  const [assignmentPage, setAssignmentPage] = useState(1);
   const [isReminderOpen, setIsReminderOpen] = useState(false);
 
 
   // API Hooks
   // Forms include server-annotated assignment/completion counts so we only
-  // fetch the detailed assignment rows for the currently selected form.
+  // fetch a single server-paginated page of detailed rows for the selected form.
   const { data: forms = [], isLoading: formsLoading } = useForms();
   const {
-    data: selectedFormAssignments = [],
+    data: selectedAssignmentsPage,
     isLoading: selectedAssignmentsLoading,
-  } = useAssignments(
-    selectedFormId !== null ? { form_id: selectedFormId } : undefined,
+    isFetching: selectedAssignmentsFetching,
+  } = usePaginatedAssignments(
+    selectedFormId !== null
+      ? { form_id: selectedFormId, page: assignmentPage, page_size: ASSIGNMENTS_PAGE_SIZE }
+      : undefined,
     { enabled: selectedFormId !== null }
   );
+
+  const selectedFormAssignments = selectedAssignmentsPage?.results ?? [];
+  const selectedFormAssignmentsTotal = selectedAssignmentsPage?.count ?? selectedFormAssignments.length;
 
 
 
@@ -93,6 +103,8 @@ const AdminAssignments = () => {
         displayStatus,
         evaluatorsCount: form.assignments_count ?? 0,
         completedCount: form.completed_assignments_count ?? 0,
+        inProgressCount: form.in_progress_assignments_count ?? 0,
+        pendingCount: form.pending_assignments_count ?? 0,
       };
     });
   }, [forms]);
@@ -203,7 +215,10 @@ const AdminAssignments = () => {
               <Card
                 key={form.id}
                 className={`cursor-pointer transition-all hover:shadow-md ${selectedForm?.id === form.id ? 'ring-2 ring-primary' : ''}`}
-                onClick={() => setSelectedFormId(form.id)}
+                onClick={() => {
+                  setSelectedFormId(form.id);
+                  setAssignmentPage(1);
+                }}
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between mb-3">
@@ -261,17 +276,17 @@ const AdminAssignments = () => {
                   <div className="flex items-center gap-4 text-sm pt-2 border-t">
                     <div className="flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-green-600" />
-                      <span className="font-medium">{selectedFormAssignments.filter(a => a.status === 'Completed').length}</span>
+                      <span className="font-medium">{selectedForm.completedCount}</span>
                       <span className="text-muted-foreground">Completed</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-4 h-4 text-yellow-600" />
-                      <span className="font-medium">{selectedFormAssignments.filter(a => a.status === 'In Progress').length}</span>
+                      <span className="font-medium">{selectedForm.inProgressCount}</span>
                       <span className="text-muted-foreground">In Progress</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <AlertCircle className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-medium">{selectedFormAssignments.filter(a => a.status === 'Pending').length}</span>
+                      <span className="font-medium">{selectedForm.pendingCount}</span>
                       <span className="text-muted-foreground">Pending</span>
                     </div>
                   </div>
@@ -323,7 +338,15 @@ const AdminAssignments = () => {
                   </TableBody>
                 </Table>
               </div>
-              {selectedFormAssignments.length > 0 && (
+              <PaginationControls
+                compact
+                page={assignmentPage}
+                pageSize={ASSIGNMENTS_PAGE_SIZE}
+                totalCount={selectedFormAssignmentsTotal}
+                onPageChange={setAssignmentPage}
+                isLoading={selectedAssignmentsFetching}
+              />
+              {selectedFormAssignmentsTotal > 0 && (
                 <div className="p-4 border-t bg-muted/20 flex-shrink-0">
                   <Dialog open={isReminderOpen} onOpenChange={setIsReminderOpen}>
                     <DialogTrigger asChild>

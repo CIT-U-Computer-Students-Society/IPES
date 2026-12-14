@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
+import { useDebouncedValue } from "@mantine/hooks";
 import {
   History,
   Search,
@@ -31,7 +32,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useAuditLogs, formatAuditAction } from "@/hooks/useAudit";
+import { PaginationControls } from "@/components/PaginationControls";
+import { usePaginatedAuditLogs, useAuditStats, formatAuditAction } from "@/hooks/useAudit";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
 import { toast } from "@/lib/notifications";
 import api from "@/lib/api";
@@ -88,10 +90,14 @@ const actionColors: Record<string, string> = {
   started: "bg-warning/10 text-warning",
 };
 
+const AUDIT_PAGE_SIZE = 25;
+
 const AuditLog = () => {
   const { activeOrganizationId } = useOrganizationState();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch] = useDebouncedValue(searchQuery, 250);
   const [actionFilter, setActionFilter] = useState("all");
+  const [page, setPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
 
 
@@ -128,31 +134,29 @@ const AuditLog = () => {
   };
 
   const {
-    data: serverLogs = [],
+    data: pageData,
     isLoading,
+    isFetching,
     isError,
     error,
     refetch
-  } = useAuditLogs({
-    organization_id: activeOrganizationId ?? undefined
+  } = usePaginatedAuditLogs({
+    organization_id: activeOrganizationId ?? undefined,
+    page,
+    page_size: AUDIT_PAGE_SIZE,
+    q: debouncedSearch || undefined,
+    action: actionFilter !== "all" ? actionFilter : undefined,
   });
 
+  const { data: auditStats } = useAuditStats(activeOrganizationId ?? undefined);
 
+  const logs = pageData?.results ?? [];
+  const totalCount = pageData?.count ?? logs.length;
 
-  const filteredLogs = useMemo(() => {
-    return serverLogs.filter((log) => {
-      const q = searchQuery.toLowerCase();
-      const matchesSearch =
-        (log.user_email?.toLowerCase().includes(q) || false) ||
-        (log.user_name?.toLowerCase().includes(q) || false) ||
-        log.action.toLowerCase().includes(q) ||
-        (log.ip_address?.toLowerCase().includes(q) || false);
-
-      const categoryMatch = actionFilter === "all" || log.action.includes(actionFilter);
-
-      return matchesSearch && categoryMatch;
-    });
-  }, [serverLogs, searchQuery, actionFilter]);
+  const loginCount = auditStats?.logins ?? logs.filter((l) => l.action.includes('login')).length;
+  const updateCount = auditStats?.updates ?? logs.filter((l) => l.action.includes('update')).length;
+  const creationCount = auditStats?.creations ?? logs.filter((l) => l.action.includes('create')).length;
+  const activeUsersCount = auditStats?.active_users ?? new Set(logs.map((l) => l.user_id)).size;
 
   if (isLoading) {
     return (
@@ -219,10 +223,19 @@ const AuditLog = () => {
               placeholder="Search by user, action, or IP address..."
               className="pl-9"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
             />
           </div>
-          <Select value={actionFilter} onValueChange={setActionFilter}>
+          <Select
+            value={actionFilter}
+            onValueChange={(value) => {
+              setActionFilter(value);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-full sm:w-48">
               <Filter className="w-4 h-4 mr-2" />
               <SelectValue placeholder="Filter by action" />
@@ -250,7 +263,7 @@ const AuditLog = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredLogs.map((log) => {
+            {logs.map((log) => {
               const baseAction = log.action.split('(')[0].trim();
               const actionCategory = baseAction.split('.')[1] || baseAction;
               const IconComponent = actionIcons[actionCategory] || History;
@@ -279,31 +292,39 @@ const AuditLog = () => {
           </TableBody>
         </Table>
 
-        {filteredLogs.length === 0 && (
+        {logs.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <History className="w-12 h-12 text-muted-foreground/50 mb-3" />
             <p className="text-muted-foreground">No audit logs found</p>
             <p className="text-sm text-muted-foreground mt-1">Try adjusting your search or filters</p>
           </div>
         )}
+
+        <PaginationControls
+          page={page}
+          pageSize={AUDIT_PAGE_SIZE}
+          totalCount={totalCount}
+          onPageChange={setPage}
+          isLoading={isFetching}
+        />
       </div>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-card rounded-lg border border-border p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{serverLogs.filter(l => l.action.includes('login')).length}</p>
+          <p className="text-2xl font-bold text-foreground">{loginCount}</p>
           <p className="text-sm text-muted-foreground">Logins</p>
         </div>
         <div className="bg-card rounded-lg border border-border p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{serverLogs.filter(l => l.action.includes('update')).length}</p>
+          <p className="text-2xl font-bold text-foreground">{updateCount}</p>
           <p className="text-sm text-muted-foreground">Edits Made</p>
         </div>
         <div className="bg-card rounded-lg border border-border p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{serverLogs.filter(l => l.action.includes('create')).length}</p>
+          <p className="text-2xl font-bold text-foreground">{creationCount}</p>
           <p className="text-sm text-muted-foreground">Creations</p>
         </div>
         <div className="bg-card rounded-lg border border-border p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{new Set(serverLogs.map(l => l.user_id)).size}</p>
+          <p className="text-2xl font-bold text-foreground">{activeUsersCount}</p>
           <p className="text-sm text-muted-foreground">Active Users</p>
         </div>
       </div>
