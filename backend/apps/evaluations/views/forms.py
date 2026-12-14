@@ -65,25 +65,48 @@ class EvaluationFormViewSet(viewsets.ModelViewSet):
                 })
             queryset = queryset.filter(status=status_param)
 
-        return (
-            queryset.select_related('created_by')
-            .annotate(
-                assignments_count=Count(
-                    'evaluationassignment',
-                    filter=~Q(
-                        evaluationassignment__status=EvaluationAssignment.Status.CANCELLED
+        if self.action in ('list', 'retrieve'):
+            return (
+                queryset.select_related('created_by')
+                .annotate(
+                    assignments_count=Count(
+                        'evaluationassignment',
+                        filter=~Q(
+                            evaluationassignment__status=(
+                                EvaluationAssignment.Status.CANCELLED
+                            )
+                        ),
                     ),
-                ),
-                completed_assignments_count=Count(
-                    'evaluationassignment',
-                    filter=Q(
-                        evaluationassignment__status=EvaluationAssignment.Status.COMPLETED
+                    completed_assignments_count=Count(
+                        'evaluationassignment',
+                        filter=Q(
+                            evaluationassignment__status=(
+                                EvaluationAssignment.Status.COMPLETED
+                            )
+                        ),
                     ),
-                ),
+                    in_progress_assignments_count=Count(
+                        'evaluationassignment',
+                        filter=Q(
+                            evaluationassignment__status=(
+                                EvaluationAssignment.Status.IN_PROGRESS
+                            )
+                        ),
+                    ),
+                    pending_assignments_count=Count(
+                        'evaluationassignment',
+                        filter=Q(
+                            evaluationassignment__status=(
+                                EvaluationAssignment.Status.PENDING
+                            )
+                        ),
+                    ),
+                )
+                .prefetch_related('questions')
+                .order_by('-id')
             )
-            .prefetch_related('questions')
-            .order_by('-id')
-        )
+
+        return queryset.order_by('-id')
 
     @transaction.atomic
     def perform_create(self, serializer):
