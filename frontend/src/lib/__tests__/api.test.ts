@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { api, apiRequest, ApiError, formatApiError, getApiUrl } from '../api';
+import { api, apiRequest, ApiError, clearCsrfTokenCache, formatApiError, getApiUrl } from '../api';
 
 describe('API error formatting used by mutation handlers', () => {
   it.each([
@@ -17,6 +17,7 @@ describe('API error formatting used by mutation handlers', () => {
 
 describe('cookie-authenticated API transport', () => {
   beforeEach(() => {
+    clearCsrfTokenCache();
     vi.unstubAllGlobals();
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
       url.endsWith('/auth/csrf/') ? { csrfToken: 'masked-token' } : { success: true },
@@ -63,13 +64,31 @@ describe('cookie-authenticated API transport', () => {
     expect(headers.get('X-CSRFToken')).toBe('masked-token');
     expect(options.credentials).toBe('include');
   });
-  it('shares concurrent bootstraps but refreshes after cookie rotation', async () => {
+  it('shares concurrent bootstraps, caches token across mutations, and retries once on CSRF rotation', async () => {
     await Promise.all([api.post('/one/', {}), api.post('/two/', {})]);
-    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/auth/csrf/'))).toHaveLength(1);
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ csrfToken: 'rotated-token' })));
+    // Sequential mutation reuses cached token without an extra /auth/csrf/ round-trip
     await api.delete('/three/');
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/auth/csrf/'))).toHaveLength(1);
+
+    // If another tab rotates the CSRF cookie, a 403 CSRF failure refreshes and retries once
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: 'CSRF Failed: CSRF token incorrect.' }), { status: 403 })
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ csrfToken: 'rotated-token' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }));
+
+    await api.delete('/four/');
     const calls = vi.mocked(fetch).mock.calls;
     expect(new Headers(calls[calls.length - 1][1].headers).get('X-CSRFToken')).toBe('rotated-token');
+  });
+
+  it('clears cached CSRF token after auth transitions (login/logout)', async () => {
+    await api.post('/auth/login/', { email: 'user@cit.edu', password: 'password' });
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ csrfToken: 'post-login-token' })));
+    await api.post('/after-login/', {});
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(new Headers(calls[calls.length - 1][1].headers).get('X-CSRFToken')).toBe('post-login-token');
   });
   it('does not send or replay mutations when CSRF initialization fails', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));

@@ -65,11 +65,11 @@ def compute_form_analytics(form: EvaluationForm, *, include_raw=False) -> dict:
     memberships = Membership.objects.filter(
         unit_id__organization_id=form.organization_id,
         is_active=True,
-    ).select_related('user_id', 'unit_id')
+    ).values_list('user_id_id', 'unit_id__name')
 
     user_units: dict[int, str] = {}
-    for m in memberships:
-        user_units[m.user_id_id] = m.unit_id.name if m.unit_id else 'Unknown'
+    for uid, unit_name in memberships:
+        user_units[uid] = unit_name or 'Unknown'
 
     evaluatee_stats = (
         assignments.values(
@@ -168,34 +168,43 @@ def compute_form_analytics(form: EvaluationForm, *, include_raw=False) -> dict:
         raw_responses = Response.objects.filter(
             assignment_id__form_id=form,
             assignment_id__status='Completed',
-        ).select_related(
-            'assignment_id',
-            'assignment_id__evaluator_id',
-            'assignment_id__evaluatee_id',
-            'question_id',
+        ).values_list(
+            'assignment_id__evaluator_id__first_name',
+            'assignment_id__evaluator_id__last_name',
+            'assignment_id__evaluatee_id__first_name',
+            'assignment_id__evaluatee_id__last_name',
+            'question_id__text',
+            'score_value',
+            'text',
+            'assignment_id__submitted_at',
         )
 
-        for r in raw_responses:
-            evaluator = r.assignment_id.evaluator_id
-            evaluatee = r.assignment_id.evaluatee_id
+        for (
+            ev_first,
+            ev_last,
+            ee_first,
+            ee_last,
+            question_text,
+            score_value,
+            text_response,
+            submitted_at,
+        ) in raw_responses:
             raw_data.append({
                 'evaluator_name': (
-                    f"{evaluator.first_name} {evaluator.last_name}".strip()
-                    if evaluator
+                    f"{ev_first or ''} {ev_last or ''}".strip()
+                    if (ev_first is not None or ev_last is not None)
                     else 'Unknown'
                 ),
                 'evaluatee_name': (
-                    f"{evaluatee.first_name} {evaluatee.last_name}".strip()
-                    if evaluatee
+                    f"{ee_first or ''} {ee_last or ''}".strip()
+                    if (ee_first is not None or ee_last is not None)
                     else 'Unknown'
                 ),
-                'question_text': r.question_id.text,
-                'score': r.score_value,
-                'text_response': r.text,
+                'question_text': question_text,
+                'score': score_value,
+                'text_response': text_response,
                 'submitted_at': (
-                    r.assignment_id.submitted_at.isoformat()
-                    if r.assignment_id.submitted_at
-                    else None
+                    submitted_at.isoformat() if submitted_at else None
                 ),
             })
 

@@ -113,6 +113,8 @@ class EvaluationFormSerializer(ScopedEvaluationSerializer):
     )
     assignments_count = serializers.SerializerMethodField()
     completed_assignments_count = serializers.SerializerMethodField()
+    in_progress_assignments_count = serializers.SerializerMethodField()
+    pending_assignments_count = serializers.SerializerMethodField()
 
     class Meta:
         model = EvaluationForm
@@ -121,10 +123,12 @@ class EvaluationFormSerializer(ScopedEvaluationSerializer):
             'start_date', 'end_date', 'created_by', 'created_by_name',
             'status', 'is_deleted', 'created_at', 'updated_at',
             'questions', 'assignments_count', 'completed_assignments_count',
+            'in_progress_assignments_count', 'pending_assignments_count',
         ]
         read_only_fields = [
             'id', 'created_by', 'is_deleted', 'created_at', 'updated_at',
             'assignments_count', 'completed_assignments_count',
+            'in_progress_assignments_count', 'pending_assignments_count',
         ]
 
     def get_assignments_count(self, obj):
@@ -132,6 +136,12 @@ class EvaluationFormSerializer(ScopedEvaluationSerializer):
 
     def get_completed_assignments_count(self, obj):
         return getattr(obj, 'completed_assignments_count', 0)
+
+    def get_in_progress_assignments_count(self, obj):
+        return getattr(obj, 'in_progress_assignments_count', 0)
+
+    def get_pending_assignments_count(self, obj):
+        return getattr(obj, 'pending_assignments_count', 0)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

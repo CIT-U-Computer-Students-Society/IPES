@@ -53,7 +53,7 @@ describe('useAudit hooks tenant scoping and query keys', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.get).toHaveBeenCalledWith(
-      '/audit/?action=form.created&organization_id=42'
+      '/audit/?action=form.created&organization_id=42&page_size=200'
     );
   });
 
@@ -79,7 +79,7 @@ describe('useAudit hooks tenant scoping and query keys', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.get).toHaveBeenCalledWith(
-      '/audit/by_user/?user_id=10&organization_id=42'
+      '/audit/by_user/?user_id=10&organization_id=42&page_size=200'
     );
   });
 
@@ -92,7 +92,7 @@ describe('useAudit hooks tenant scoping and query keys', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.get).toHaveBeenCalledWith(
-      '/audit/by_action/?action=evaluation.submitted&organization_id=42'
+      '/audit/by_action/?action=evaluation.submitted&organization_id=42&page_size=200'
     );
   });
 
@@ -105,7 +105,7 @@ describe('useAudit hooks tenant scoping and query keys', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.get).toHaveBeenCalledWith(
-      '/audit/by_date/?start_date=2026-01-01&end_date=2026-01-31&organization_id=42'
+      '/audit/by_date/?start_date=2026-01-01&end_date=2026-01-31&organization_id=42&page_size=200'
     );
   });
 
@@ -130,7 +130,7 @@ describe('useAudit hooks tenant scoping and query keys', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.get).toHaveBeenCalledWith(
-      '/audit/by_user/?user_id=10&organization_id=99'
+      '/audit/by_user/?user_id=10&organization_id=99&page_size=200'
     );
   });
 

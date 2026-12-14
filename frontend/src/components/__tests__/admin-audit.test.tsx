@@ -9,8 +9,11 @@ import { ThemeProvider } from '../theme-provider';
 import type { AuditLog as AuditLogType } from '@/hooks/useAudit';
 
 let mockAuditState = {
-  data: [] as AuditLogType[] | undefined,
+  data: { count: 0, next: null, previous: null, results: [] as AuditLogType[] } as
+    | { count: number; next: string | null; previous: string | null; results: AuditLogType[] }
+    | undefined,
   isLoading: false,
+  isFetching: false,
   isError: false,
   error: null as Error | null,
   refetch: vi.fn(),
@@ -20,7 +23,8 @@ vi.mock('@/hooks/useAudit', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useAudit')>();
   return {
     ...actual,
-    useAuditLogs: () => mockAuditState,
+    usePaginatedAuditLogs: () => mockAuditState,
+    useAuditStats: () => ({ data: undefined, isLoading: false }),
   };
 });
 
@@ -46,8 +50,9 @@ describe('AuditLog page state rendering (#265)', () => {
     localStorage.clear();
     localStorage.setItem('activeOrganizationId', '1');
     mockAuditState = {
-      data: [],
+      data: { count: 0, next: null, previous: null, results: [] },
       isLoading: false,
+      isFetching: false,
       isError: false,
       error: null,
       refetch: vi.fn(),
@@ -88,7 +93,7 @@ describe('AuditLog page state rendering (#265)', () => {
   it('renders successful empty state when no audit events exist', () => {
     mockAuditState.isLoading = false;
     mockAuditState.isError = false;
-    mockAuditState.data = [];
+    mockAuditState.data = { count: 0, next: null, previous: null, results: [] };
 
     const wrapper = createWrapper();
     render(<AuditLog />, { wrapper });
@@ -101,26 +106,31 @@ describe('AuditLog page state rendering (#265)', () => {
   it('renders audit events and summary cards when data is present', () => {
     mockAuditState.isLoading = false;
     mockAuditState.isError = false;
-    mockAuditState.data = [
-      {
-        id: 1,
-        user_id: 10,
-        user_email: 'admin@cit.edu',
-        user_name: 'Admin User',
-        action: 'user.login',
-        datetime: new Date().toISOString(),
-        ip_address: '127.0.0.1',
-      },
-      {
-        id: 2,
-        user_id: 11,
-        user_email: 'editor@cit.edu',
-        user_name: 'Editor User',
-        action: 'evaluation.form_created',
-        datetime: new Date().toISOString(),
-        ip_address: '127.0.0.1',
-      },
-    ];
+    mockAuditState.data = {
+      count: 2,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 1,
+          user_id: 10,
+          user_email: 'admin@cit.edu',
+          user_name: 'Admin User',
+          action: 'user.login',
+          datetime: new Date().toISOString(),
+          ip_address: '127.0.0.1',
+        },
+        {
+          id: 2,
+          user_id: 11,
+          user_email: 'editor@cit.edu',
+          user_name: 'Editor User',
+          action: 'evaluation.form_created',
+          datetime: new Date().toISOString(),
+          ip_address: '127.0.0.1',
+        },
+      ],
+    };
 
     const wrapper = createWrapper();
     render(<AuditLog />, { wrapper });
@@ -134,26 +144,31 @@ describe('AuditLog page state rendering (#265)', () => {
   it('renders form identity and role-change details in audit table badges (#264)', () => {
     mockAuditState.isLoading = false;
     mockAuditState.isError = false;
-    mockAuditState.data = [
-      {
-        id: 1,
-        user_id: 10,
-        user_email: 'admin@cit.edu',
-        user_name: 'Admin User',
-        action: 'evaluation.form_created (form_title=Annual Review, form_id=7)',
-        datetime: new Date().toISOString(),
-        ip_address: '127.0.0.1',
-      },
-      {
-        id: 2,
-        user_id: 11,
-        user_email: 'admin@cit.edu',
-        user_name: 'Admin User',
-        action: 'user.updated (target_user_email=target@example.test, detail=Role changed to Admin in A)',
-        datetime: new Date().toISOString(),
-        ip_address: '127.0.0.1',
-      },
-    ];
+    mockAuditState.data = {
+      count: 2,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: 1,
+          user_id: 10,
+          user_email: 'admin@cit.edu',
+          user_name: 'Admin User',
+          action: 'evaluation.form_created (form_title=Annual Review, form_id=7)',
+          datetime: new Date().toISOString(),
+          ip_address: '127.0.0.1',
+        },
+        {
+          id: 2,
+          user_id: 11,
+          user_email: 'admin@cit.edu',
+          user_name: 'Admin User',
+          action: 'user.updated (target_user_email=target@example.test, detail=Role changed to Admin in A)',
+          datetime: new Date().toISOString(),
+          ip_address: '127.0.0.1',
+        },
+      ],
+    };
 
     const wrapper = createWrapper();
     render(<AuditLog />, { wrapper });
