@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.3](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v4.0.2...backend-v4.0.3) (2026-12-14)
+
+
+### Performance
+
+* **audit,portfolio,users:** support server-side table stats and cache org admin check ([60ce6f0](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/60ce6f0e08a24a9dadcd4d7cc4a1c3677e9fe8e9))
+* **evaluations:** use projection queries in analytics and scope form annotations ([e4356f4](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/e4356f4e347b8b3210d8ebe80c272a059904c9f7))
+
 ## [4.0.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v4.0.1...backend-v4.0.2) (2026-12-14)
 
 
