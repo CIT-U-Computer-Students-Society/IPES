@@ -118,3 +118,7 @@ class AuditQueryPerformanceTests(APITestCase):
         self.assertEqual(stats_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(stats_resp.data['total'], 11)
         self.assertEqual(stats_resp.data['today'], 10)
+        self.assertEqual(stats_resp.data['logins'], 11)
+        self.assertEqual(stats_resp.data['updates'], 0)
+        self.assertEqual(stats_resp.data['creations'], 0)
+        self.assertGreaterEqual(stats_resp.data['active_users'], 1)

@@ -151,12 +151,20 @@ class UserViewSet(viewsets.ModelViewSet):
         if requested_org and requested_org != str(org_id):
             return User.objects.none()
         actor = self.request.user
-        is_org_admin = actor.organization_roles.filter(
-            organization_id=org_id, role__iexact='admin', is_active=True,
-            organization__is_active=True,
-        ).exists()
-        if not (actor.is_staff or actor.is_superuser or is_org_admin):
-            return User.objects.none()
+        if not (actor.is_staff or actor.is_superuser):
+            cache = getattr(self.request, '_verified_admin_orgs', None)
+            if cache is None:
+                cache = {}
+                self.request._verified_admin_orgs = cache
+            if org_id not in cache:
+                cache[org_id] = actor.organization_roles.filter(
+                    organization_id=org_id,
+                    role__iexact='admin',
+                    is_active=True,
+                    organization__is_active=True,
+                ).exists()
+            if not cache[org_id]:
+                return User.objects.none()
         from apps.organizations.models import Membership, OrganizationRole
 
         tenant_roles = Prefetch(

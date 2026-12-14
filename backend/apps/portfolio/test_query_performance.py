@@ -77,3 +77,39 @@ class PortfolioQueryPerformanceTests(APITestCase):
         self.assertEqual(resp_large.status_code, status.HTTP_200_OK)
         self.assertEqual(len(resp_large.data['accomplishments']), 16)
         self.assertEqual(len(expanded), len(baseline))
+
+    def test_accomplishment_list_supports_server_side_keyword_search(self):
+        admin = User.objects.create_user(
+            username='port_admin', email='port_admin@example.test'
+        )
+        OrganizationRole.objects.create(
+            user=admin, organization=self.org, role='Admin'
+        )
+        Accomplishment.objects.create(
+            user_id=self.evaluatee,
+            organization_id=self.org,
+            title='Hackathon Grand Prize',
+            description='Built campus app',
+            type='award',
+            date_completed=timezone.now(),
+            status='Pending',
+        )
+        Accomplishment.objects.create(
+            user_id=self.evaluator,
+            organization_id=self.org,
+            title='Monthly Budget Report',
+            description='Finance review',
+            type='project',
+            date_completed=timezone.now(),
+            status='Pending',
+        )
+        self.client.force_authenticate(admin)
+        self.client.credentials(HTTP_X_ORGANIZATION_ID=str(self.org.pk))
+        resp = self.client.get(
+            f"{reverse('accomplishments-list')}?q=hackathon"
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data['count'], 1)
+        self.assertEqual(
+            resp.data['results'][0]['title'], 'Hackathon Grand Prize'
+        )

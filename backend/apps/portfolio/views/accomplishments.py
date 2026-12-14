@@ -131,11 +131,21 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
 
         status_param = self.request.query_params.get('status')
         type_param = self.request.query_params.get('type')
+        keyword = self.request.query_params.get('q')
 
         if status_param:
             queryset = queryset.filter(status=status_param)
         if type_param:
             queryset = queryset.filter(type=type_param)
+        if keyword and keyword.strip():
+            term = keyword.strip()
+            queryset = queryset.filter(
+                Q(title__icontains=term)
+                | Q(description__icontains=term)
+                | Q(user_id__first_name__icontains=term)
+                | Q(user_id__last_name__icontains=term)
+                | Q(user_id__email__icontains=term)
+            )
 
         return (
             queryset.select_related('user_id', 'verified_by')
