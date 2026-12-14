@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DataError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.audit.utils import log_action, AuditActions
@@ -384,10 +384,16 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
             user_id = positive_id(user_id_param, 'user_id')
             queryset = queryset.filter(user_id=user_id)
 
-        total = queryset.count()
-        verified = queryset.filter(status='Verified').count()
-        pending_count = queryset.filter(status='Pending').count()
-        rejected = queryset.filter(status='Rejected').count()
+        status_counts = queryset.aggregate(
+            total=Count('id'),
+            verified=Count('id', filter=Q(status='Verified')),
+            pending=Count('id', filter=Q(status='Pending')),
+            rejected=Count('id', filter=Q(status='Rejected')),
+        )
+        total = status_counts['total']
+        verified = status_counts['verified']
+        pending_count = status_counts['pending']
+        rejected = status_counts['rejected']
 
         by_type = dict(
             queryset.values('type')
@@ -599,11 +605,15 @@ class AccomplishmentViewSet(viewsets.ModelViewSet):
             is_active=True
         ).select_related('unit_id', 'position_id').first()
 
-        accomplishments = Accomplishment.objects.filter(
-            user_id=evaluatee_id,
-            organization_id=org_id,
-            status='Verified'
-        ).order_by('-date_completed', '-id')
+        accomplishments = (
+            Accomplishment.objects.filter(
+                user_id=evaluatee_id,
+                organization_id=org_id,
+                status='Verified',
+            )
+            .select_related('user_id')
+            .order_by('-date_completed', '-id')
+        )
 
         serializer = AccomplishmentListSerializer(accomplishments, many=True)
 

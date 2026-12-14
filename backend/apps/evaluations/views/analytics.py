@@ -17,16 +17,25 @@ def compute_form_analytics(form: EvaluationForm, *, include_raw=False) -> dict:
     assignments = EvaluationAssignment.objects.filter(form_id=form).exclude(
         status=EvaluationAssignment.Status.CANCELLED,
     )
-    total_evaluations = assignments.count()
-    completed = assignments.filter(status=EvaluationAssignment.Status.COMPLETED)
-    completed_count = completed.count()
+    summary_stats = assignments.aggregate(
+        total=Count('id'),
+        completed=Count(
+            'id', filter=Q(status=EvaluationAssignment.Status.COMPLETED)
+        ),
+        avg=Avg(
+            'total_score',
+            filter=Q(status=EvaluationAssignment.Status.COMPLETED),
+        ),
+    )
+    total_evaluations = summary_stats['total']
+    completed_count = summary_stats['completed']
 
     participation_rate = (
         round((completed_count / total_evaluations * 100), 1)
         if total_evaluations > 0
         else 0
     )
-    overall_score = completed.aggregate(avg=Avg('total_score'))['avg']
+    overall_score = summary_stats['avg']
     overall_score = round(overall_score, 2) if overall_score is not None else 0.0
 
     # 2. Category data (top-6 highest-scoring questions)
