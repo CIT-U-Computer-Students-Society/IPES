@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v4.0.1...backend-v4.0.2) (2026-12-14)
+
+
+### Performance
+
+* **audit:** select_related actors, use index-friendly day bounds, and bound recent limit ([dde3f79](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/dde3f79b5fdf3057482148298d659a62d95aae76))
+* **backend:** enable configurable DB connection reuse and bounded page sizing ([38c9f04](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/38c9f0406b2b5c294775cf8ef911fcc2777a2819))
+* **evaluations,portfolio:** consolidate analytics aggregates and form assignment counts ([2d98bba](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/2d98bbabdd7d865d66a1dee408b30c7379289af4))
+* **organizations:** aggregate unit completion stats and analytics summary in SQL ([653f732](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/653f73288e9ab6835dd56f080e0b334773517962))
+* **users:** prefetch tenant roles and memberships to eliminate N+1 queries ([2f61396](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/2f61396ccd8f53dd3d900754fd25e331783d9a39))
+
 ## [4.0.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/backend-v4.0.0...backend-v4.0.1) (2026-12-13)
 
 
