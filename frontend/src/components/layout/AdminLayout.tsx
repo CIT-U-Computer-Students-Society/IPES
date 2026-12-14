@@ -23,7 +23,6 @@ import {
   BookOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 import { ProfileEditorDialog } from "@/components/ProfileEditorDialog";
@@ -115,7 +114,7 @@ const AdminLayout = () => {
               <img src="/ipes-logo-colored.svg" alt="IPES Logo" className="w-7 h-7 object-contain shrink-0" />
               <div className="flex flex-col justify-center">
                 <div className="flex items-center gap-2">
-                  <span className="text-[#293F55] dark:text-white font-bold text-xl tracking-tight">IPES</span>
+                  <span className="text-[#293F55] font-bold text-xl tracking-tight">IPES</span>
                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium shrink-0">Admin</span>
                 </div>
                 <span className="text-xs text-muted-foreground truncate max-w-[140px]" title={activeMembership?.organization_name}>
@@ -275,17 +274,13 @@ const AdminLayout = () => {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:px-6">
+        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
           >
             <Menu className="w-6 h-6" />
           </button>
-
-          <div className="flex items-center gap-3 ml-auto">
-            <ThemeToggle />
-          </div>
         </header>
 
         {/* Page content */}

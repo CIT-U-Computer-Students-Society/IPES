@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ThemeProvider } from '../theme-provider';
-import { ThemeToggle } from '../theme-toggle';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
@@ -117,15 +116,10 @@ describe('Mantine shared UI migration', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
   });
 
-  it('preserves saved dark mode, toggles it, and restores the new preference on remount', async () => {
+  it('forces light mode even when a saved dark theme exists in localStorage', () => {
     localStorage.setItem('theme', 'dark');
-    const first = mount(<ThemeToggle />);
-    await waitFor(() => expect(document.documentElement).toHaveClass('dark'));
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }));
-    await waitFor(() => expect(document.documentElement).not.toHaveClass('dark'));
-    expect(localStorage.getItem('theme')).toBe('light');
-    first.unmount();
-    mount(<ThemeToggle />);
+    mount(<div>Light only</div>);
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'light');
     expect(document.documentElement).not.toHaveClass('dark');
   });
 
