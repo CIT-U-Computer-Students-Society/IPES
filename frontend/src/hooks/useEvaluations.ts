@@ -55,6 +55,7 @@ export {
 // Assignment hooks
 export {
   useAssignments,
+  usePaginatedAssignments,
   useMyPendingEvaluations,
   useMyCompletedEvaluations,
   useMyPerformance,

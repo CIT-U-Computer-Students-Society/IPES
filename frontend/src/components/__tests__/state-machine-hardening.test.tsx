@@ -41,6 +41,23 @@ vi.mock('@/hooks/usePortfolio', () => ({
     error: null,
     refetch: vi.fn(),
   }),
+  usePaginatedAccomplishments: () => ({
+    data: {
+      count: state.accomplishments.length,
+      next: null,
+      previous: null,
+      results: state.accomplishments,
+    },
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useAccomplishmentSummary: () => ({
+    data: undefined,
+    isLoading: false,
+  }),
   useVerifyAccomplishment: () => ({
     mutateAsync: vi.fn(),
     isPending: false,

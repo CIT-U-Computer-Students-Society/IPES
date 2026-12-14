@@ -1,5 +1,7 @@
 import { ProofLink } from "@/components/ProofLink";
+import { PaginationControls } from "@/components/PaginationControls";
 import { useState } from "react";
+import { useDebouncedValue } from "@mantine/hooks";
 import {
   Trophy,
   Search,
@@ -35,29 +37,56 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAccomplishments, useVerifyAccomplishment, Accomplishment } from "@/hooks/usePortfolio";
+import {
+  usePaginatedAccomplishments,
+  useAccomplishmentSummary,
+  useVerifyAccomplishment,
+  Accomplishment,
+} from "@/hooks/usePortfolio";
 import { useCurrentUser } from "@/hooks/useUsers";
 import { toast } from "@/lib/notifications";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
 
+const ACCOMPLISHMENTS_PAGE_SIZE = 25;
+
+const TAB_TO_STATUS: Record<string, string | undefined> = {
+  pending: "Pending",
+  verified: "Verified",
+  rejected: "Rejected",
+  all: undefined,
+};
+
 const AdminAccomplishments = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch] = useDebouncedValue(searchQuery, 250);
   const [activeTab, setActiveTab] = useState("pending");
+  const [page, setPage] = useState(1);
   const [selectedAccomplishment, setSelectedAccomplishment] = useState<Accomplishment | null>(null);
   const [reviewNotes, setReviewNotes] = useState("");
   const [pendingAction, setPendingAction] = useState<'Verified' | 'Rejected' | null>(null);
 
   const { activeOrganizationId } = useOrganizationState();
   const { data: currentUser } = useCurrentUser();
+  const statusFilter = TAB_TO_STATUS[activeTab];
   const {
-    data: accomplishments = [],
+    data: pageData,
     isLoading,
+    isFetching,
     isError,
     error,
     refetch,
-  } = useAccomplishments({
+  } = usePaginatedAccomplishments({
     organization_id: activeOrganizationId ?? undefined,
+    status: statusFilter,
+    q: debouncedSearch || undefined,
+    page,
+    page_size: ACCOMPLISHMENTS_PAGE_SIZE,
   });
+
+  const { data: summary } = useAccomplishmentSummary(activeOrganizationId ?? undefined);
+
+  const accomplishments = pageData?.results ?? [];
+  const totalFilteredCount = pageData?.count ?? accomplishments.length;
 
   const verifyAccomplishment = useVerifyAccomplishment();
 
@@ -83,7 +112,8 @@ const AdminAccomplishments = () => {
   };
 
   const filteredAccomplishments = accomplishments.filter(a => {
-    const matchesSearch = a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    const matchesSearch = !searchQuery ||
+      a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (a.user_name || "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === "all" || a.status.toLowerCase() === activeTab;
     return matchesSearch && matchesTab;
@@ -143,10 +173,10 @@ const AdminAccomplishments = () => {
   };
 
   const stats = {
-    pending: accomplishments.filter(a => a.status === "Pending").length,
-    verified: accomplishments.filter(a => a.status === "Verified").length,
-    rejected: accomplishments.filter(a => a.status === "Rejected").length,
-    total: accomplishments.length,
+    pending: summary?.pending ?? accomplishments.filter(a => a.status === "Pending").length,
+    verified: summary?.verified ?? accomplishments.filter(a => a.status === "Verified").length,
+    rejected: summary?.rejected ?? accomplishments.filter(a => a.status === "Rejected").length,
+    total: summary?.total ?? accomplishments.length,
   };
 
   return (
@@ -219,7 +249,13 @@ const AdminAccomplishments = () => {
       <Card>
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) => {
+                setActiveTab(value);
+                setPage(1);
+              }}
+            >
               <TabsList>
                 <TabsTrigger value="pending">Pending ({stats.pending})</TabsTrigger>
                 <TabsTrigger value="verified">Verified</TabsTrigger>
@@ -234,7 +270,10 @@ const AdminAccomplishments = () => {
                   placeholder="Search..."
                   className="pl-10 w-64"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
                 />
               </div>
             </div>
@@ -336,6 +375,13 @@ const AdminAccomplishments = () => {
               )}
             </TableBody>
           </Table>
+          <PaginationControls
+            page={page}
+            pageSize={ACCOMPLISHMENTS_PAGE_SIZE}
+            totalCount={totalFilteredCount}
+            onPageChange={setPage}
+            isLoading={isFetching}
+          />
         </CardContent>
       </Card>
 

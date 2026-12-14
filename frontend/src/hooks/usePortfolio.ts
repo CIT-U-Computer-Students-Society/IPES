@@ -4,9 +4,9 @@
  * Hooks for accomplishment management and verification
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { fetchAllPages } from '@/lib/pagination';
+import { fetchAllPages, fetchPage } from '@/lib/pagination';
 import { useOrganizationState } from '@/contexts/OrganizationContext';
 
 // Accomplishment types
@@ -49,6 +49,72 @@ export interface EvaluateeProfile {
   position_name: string | null;
   accomplishments: Accomplishment[];
 }
+
+export interface AccomplishmentSummary {
+  total: number;
+  verified: number;
+  pending: number;
+  rejected: number;
+  by_type: Record<string, number>;
+}
+
+// Fetch server-paginated accomplishments
+export const usePaginatedAccomplishments = (params?: {
+  status?: string;
+  type?: string;
+  q?: string;
+  user_id?: number;
+  organization_id?: number;
+  page?: number;
+  page_size?: number;
+}) => {
+  const { activeOrganizationId } = useOrganizationState();
+  const effectiveOrgId = params?.organization_id ?? (activeOrganizationId ?? undefined);
+  const page = params?.page ?? 1;
+  const pageSize = params?.page_size ?? 25;
+
+  const searchParams = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (effectiveOrgId !== undefined) searchParams.set('organization_id', String(effectiveOrgId));
+  if (params?.status) searchParams.set('status', params.status);
+  if (params?.type) searchParams.set('type', params.type);
+  if (params?.q && params.q.trim()) searchParams.set('q', params.q.trim());
+  if (params?.user_id !== undefined) searchParams.set('user_id', String(params.user_id));
+
+  return useQuery({
+    queryKey: [
+      'accomplishments',
+      'paginated',
+      effectiveOrgId ?? null,
+      params?.status ?? 'all',
+      params?.type ?? null,
+      params?.q?.trim() || '',
+      params?.user_id ?? null,
+      page,
+      pageSize,
+    ],
+    queryFn: () => fetchPage<Accomplishment>(`/accomplishments/?${searchParams.toString()}`),
+    placeholderData: keepPreviousData,
+  });
+};
+
+// Fetch aggregated accomplishment summary counts (admin)
+export const useAccomplishmentSummary = (organizationId?: number) => {
+  const { activeOrganizationId } = useOrganizationState();
+  const effectiveOrgId = organizationId ?? (activeOrganizationId ?? undefined);
+  const queryString = effectiveOrgId !== undefined ? `?organization_id=${effectiveOrgId}` : '';
+
+  return useQuery({
+    queryKey: ['accomplishments', 'summary', effectiveOrgId ?? null],
+    queryFn: async () => {
+      const response = await api.get(`/accomplishments/summary/${queryString}`);
+      return response.json() as Promise<AccomplishmentSummary>;
+    },
+    enabled: Boolean(effectiveOrgId),
+  });
+};
 
 // Fetch all accomplishments
 export const useAccomplishments = (params?: { status?: string; type?: string; user_id?: number; organization_id?: number }) => {

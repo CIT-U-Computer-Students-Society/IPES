@@ -207,3 +207,13 @@ class GenerationAnalyticsTests(EvaluationFixtures, APITestCase):
         )
         self.assertEqual(first_form_row['assignments_count'], 1)
         self.assertEqual(first_form_row['completed_assignments_count'], 0)
+        self.assertEqual(first_form_row['in_progress_assignments_count'], 0)
+        self.assertEqual(first_form_row['pending_assignments_count'], 1)
+
+    def test_form_detail_actions_skip_list_annotations_and_prefetch(self):
+        url = reverse('forms-completed-count', args=[self.form.pk])
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['completed_count'], 0)
+        self.assertLessEqual(len(queries), 3)

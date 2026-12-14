@@ -4,10 +4,10 @@
  * Hooks for audit log viewing and filtering
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useOrganizationState } from '@/contexts/OrganizationContext';
-import { fetchAllPages } from '@/lib/pagination';
+import { fetchAllPages, fetchPage } from '@/lib/pagination';
 
 // Audit log types
 export interface AuditLog {
@@ -110,6 +110,78 @@ export function formatAuditAction(rawAction: string): string {
 }
 
 // ===== Fetch Hooks =====
+
+export interface AuditStats {
+  total: number;
+  today: number;
+  logins: number;
+  updates: number;
+  creations: number;
+  active_users: number;
+  by_action: Record<string, number>;
+  by_user: Record<string, number>;
+}
+
+// Fetch a single server-paginated page of audit logs
+export const usePaginatedAuditLogs = (params?: {
+  page?: number;
+  page_size?: number;
+  q?: string;
+  action?: string;
+  user_id?: number;
+  start_date?: string;
+  end_date?: string;
+  organization_id?: number;
+}) => {
+  const { activeOrganizationId } = useOrganizationState();
+  const effectiveOrgId = params?.organization_id ?? (activeOrganizationId ?? undefined);
+  const page = params?.page ?? 1;
+  const pageSize = params?.page_size ?? 25;
+  const searchParams = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (effectiveOrgId !== undefined) searchParams.set('organization_id', String(effectiveOrgId));
+  if (params?.q && params.q.trim()) searchParams.set('q', params.q.trim());
+  if (params?.action && params.action !== 'all') searchParams.set('action', params.action);
+  if (params?.user_id !== undefined) searchParams.set('user_id', String(params.user_id));
+  if (params?.start_date) searchParams.set('start_date', params.start_date);
+  if (params?.end_date) searchParams.set('end_date', params.end_date);
+
+  return useQuery({
+    queryKey: [
+      'audit',
+      'paginated',
+      effectiveOrgId ?? null,
+      page,
+      pageSize,
+      params?.q?.trim() || '',
+      params?.action || 'all',
+      params?.user_id ?? null,
+      params?.start_date ?? null,
+      params?.end_date ?? null,
+    ],
+    queryFn: () => fetchPage<AuditLog>(`/audit/?${searchParams.toString()}`),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+  });
+};
+
+// Fetch aggregated org-wide audit statistics
+export const useAuditStats = (organizationId?: number) => {
+  const { activeOrganizationId } = useOrganizationState();
+  const effectiveOrgId = organizationId ?? (activeOrganizationId ?? undefined);
+  const queryString = effectiveOrgId !== undefined ? `?organization_id=${effectiveOrgId}` : '';
+
+  return useQuery({
+    queryKey: ['audit', 'stats', effectiveOrgId ?? null],
+    queryFn: async () => {
+      const response = await api.get(`/audit/stats/${queryString}`);
+      return response.json() as Promise<AuditStats>;
+    },
+    staleTime: 30 * 1000,
+  });
+};
 
 // Fetch all audit logs
 export const useAuditLogs = (params?: {

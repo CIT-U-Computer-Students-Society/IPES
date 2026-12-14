@@ -48,6 +48,23 @@ vi.mock('@/hooks/usePortfolio', () => ({
     error: mockAdminState.error,
     refetch: mockAdminState.refetch,
   }),
+  usePaginatedAccomplishments: () => ({
+    data: {
+      count: mockAdminState.data.length,
+      next: null,
+      previous: null,
+      results: mockAdminState.data,
+    },
+    isLoading: mockAdminState.isLoading,
+    isFetching: false,
+    isError: mockAdminState.isError,
+    error: mockAdminState.error,
+    refetch: mockAdminState.refetch,
+  }),
+  useAccomplishmentSummary: () => ({
+    data: undefined,
+    isLoading: false,
+  }),
   useCreateAccomplishment: () => ({
     mutateAsync: vi.fn(),
     isPending: false,

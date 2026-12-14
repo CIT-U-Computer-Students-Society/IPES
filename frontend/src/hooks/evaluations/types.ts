@@ -42,6 +42,8 @@ export interface EvaluationForm {
   questions?: Question[];
   assignments_count?: number;
   completed_assignments_count?: number;
+  in_progress_assignments_count?: number;
+  pending_assignments_count?: number;
   created_at: string;
   updated_at: string;
 }

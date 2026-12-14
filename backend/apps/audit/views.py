@@ -301,6 +301,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
                 'id',
                 filter=Q(datetime__gte=day_start, datetime__lt=day_end),
             ),
+            logins=Count('id', filter=Q(action__icontains='login')),
+            updates=Count('id', filter=Q(action__icontains='update')),
+            creations=Count('id', filter=Q(action__icontains='create')),
+            active_users=Count('user_id', distinct=True),
         )
         total = counts['total']
         today_count = counts['today']
@@ -322,6 +326,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         return Response({
             'total': total,
             'today': today_count,
+            'logins': counts['logins'],
+            'updates': counts['updates'],
+            'creations': counts['creations'],
+            'active_users': counts['active_users'],
             'by_action': action_counts,
             'by_user': user_counts
         })
