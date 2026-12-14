@@ -170,7 +170,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
                 Q(user_id__last_name__icontains=keyword)
             )
 
-        return queryset.order_by('-datetime')
+        return queryset.select_related('user_id').order_by('-datetime')
 
     def get_serializer_class(self):
         """Use lightweight serializer for list view"""
@@ -188,8 +188,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=['get'])
     def recent(self, request):
-        """Get recent audit logs (last 50)"""
-        logs = self.get_queryset()[:50]
+        """Get recent audit logs (default last 50, configurable via limit=1..50)"""
+        raw_limit = request.query_params.get('limit')
+        limit = min(positive_id(raw_limit, 'limit'), 50) if raw_limit else 50
+        logs = self.get_queryset()[:limit]
         serializer = AuditLogListSerializer(logs, many=True)
         return Response(serializer.data)
 
@@ -241,12 +243,20 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         serializer = AuditLogListSerializer(logs, many=True)
         return Response(serializer.data)
 
+    @staticmethod
+    def _today_bounds():
+        today = timezone.localdate()
+        tz = timezone.get_current_timezone()
+        start = timezone.make_aware(datetime.combine(today, time.min), tz)
+        return start, start + timedelta(days=1)
+
     @action(detail=False, methods=['get'])
     def today(self, request):
         """Get today's audit logs"""
-        today = timezone.now().date()
+        day_start, day_end = self._today_bounds()
         logs = self.get_queryset().filter(
-            datetime__date=today
+            datetime__gte=day_start,
+            datetime__lt=day_end,
         )
 
         serializer = AuditLogListSerializer(logs, many=True)
@@ -284,10 +294,16 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         """Get audit log statistics"""
         base_qs = self.get_queryset()
 
-        total = base_qs.count()
-
-        today = timezone.now().date()
-        today_count = base_qs.filter(datetime__date=today).count()
+        day_start, day_end = self._today_bounds()
+        counts = base_qs.aggregate(
+            total=Count('id'),
+            today=Count(
+                'id',
+                filter=Q(datetime__gte=day_start, datetime__lt=day_end),
+            ),
+        )
+        total = counts['total']
+        today_count = counts['today']
 
         action_counts = dict(
             base_qs.values('action')
@@ -326,7 +342,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
             'Timestamp', 'User Name', 'User Email', 'Action', 'IP Address'
         ])
 
-        for log in queryset:
+        for log in queryset.iterator(chunk_size=1000):
             writer.writerow([
                 sanitize_csv_cell(log.datetime.strftime('%Y-%m-%d %H:%M:%S')),
                 sanitize_csv_cell(
