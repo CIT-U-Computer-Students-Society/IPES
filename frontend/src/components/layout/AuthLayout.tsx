@@ -6,7 +6,7 @@ import { useMediaQuery } from "@mantine/hooks";
 const DotLottieReact = lazy(async () => {
   const [module, wasm] = await Promise.all([
     import("@lottiefiles/dotlottie-react"),
-    import("@lottiefiles/dotlottie-web/dist/dotlottie-player.wasm?url"),
+    import("@lottiefiles/dotlottie-web/dotlottie-player.wasm?url"),
   ]);
   module.setWasmUrl(wasm.default);
   return { default: module.DotLottieReact };
