@@ -4,5 +4,11 @@ export function Tabs({ onValueChange, ...props }: Omit<TabsProps, 'onChange'> & 
   return <MantineTabs variant="pills" keepMounted={false} onChange={value => { if (value !== null) onValueChange?.(value); }} {...props} />;
 }
 export function TabsList({ className, ...props }: TabsListProps) { return <MantineTabs.List className={cn('rounded-md bg-muted p-1', className)} {...props} />; }
-export function TabsTrigger(props: TabsTabProps) { return <MantineTabs.Tab {...props} />; }
+export function TabsTrigger({ classNames, ...props }: TabsTabProps) {
+  const mergedClassNames =
+    typeof classNames === 'function'
+      ? classNames
+      : { ...classNames, tabLabel: cn('inline-flex items-center', classNames?.tabLabel) };
+  return <MantineTabs.Tab classNames={mergedClassNames} {...props} />;
+}
 export function TabsContent({ className, ...props }: TabsPanelProps) { return <MantineTabs.Panel className={cn('mt-2', className)} {...props} />; }

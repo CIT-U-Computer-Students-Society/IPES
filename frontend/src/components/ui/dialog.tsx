@@ -39,7 +39,8 @@ export function DialogContent({ className, children, ...props }: ComponentPropsW
   </Modal.Root>;
 }
 export function DialogTitle({ className, ...props }: ComponentPropsWithoutRef<'h2'>) {
-  return <Modal.Title className={cn('pr-8 text-lg font-semibold leading-tight', className)} {...props} />;
+  const dialog = useDialogState();
+  return <Modal.Title className={cn(!dialog.alert && 'pr-8', 'text-lg font-semibold leading-tight', className)} {...props} />;
 }
 export function DialogDescription({ className, ...props }: ComponentPropsWithoutRef<'p'>) { return <Text component="p" size="sm" c="dimmed" className={className} {...props} />; }
 export function DialogHeader({ className, ...props }: ComponentPropsWithoutRef<'div'>) { return <Box className={cn('mb-4 flex flex-col gap-1.5', className)} {...props} />; }

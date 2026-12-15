@@ -55,8 +55,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -886,89 +894,89 @@ const AdminFormBuilder = () => {
           </div>
 
           {/* ── Delete Confirmation Dialog ── */}
-          <Dialog
+          <AlertDialog
             open={modal.kind === "delete"}
             onOpenChange={(open) => !open && !deleteFormMutation.isPending && dispatchModal({ type: "CLOSE" })}
           >
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle className="break-all whitespace-normal overflow-hidden line-clamp-3 leading-tight">
+            <AlertDialogContent className="max-w-md">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="break-words whitespace-normal overflow-hidden line-clamp-3 leading-tight">
                   Delete "{modal.kind === "delete" ? modal.form.title : ""}"?
-                </DialogTitle>
-                <DialogDescription>
+                </AlertDialogTitle>
+                <AlertDialogDescription>
                   This action is <strong>permanent and cannot be undone</strong>. The form, all its questions,
                   and any generated assignments will be deleted.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={deleteFormMutation.isPending}>Cancel</Button>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="mt-6 gap-2">
+                <AlertDialogCancel disabled={deleteFormMutation.isPending}>Cancel</AlertDialogCancel>
                 <Button
                   variant="destructive"
                   onClick={handleDeleteForm}
                   disabled={deleteFormMutation.isPending}
                 >
-                  {deleteFormMutation.isPending ? <IpesSpinner inline success={deleteFormMutation.success} className="w-4 h-4" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                  {deleteFormMutation.isPending ? <IpesSpinner inline success={deleteFormMutation.success} className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
                   Yes, Delete
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
           {/* ── Duplicate Confirmation Dialog ── */}
-          <Dialog
+          <AlertDialog
             open={modal.kind === "duplicate"}
             onOpenChange={(open) => !open && !duplicateFormMutation.isPending && dispatchModal({ type: "CLOSE" })}
           >
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle className="break-all whitespace-normal overflow-hidden line-clamp-3 leading-tight">
+            <AlertDialogContent className="max-w-md">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="break-words whitespace-normal overflow-hidden line-clamp-3 leading-tight">
                   Duplicate "{modal.kind === "duplicate" ? modal.form.title : ""}"?
-                </DialogTitle>
-                <DialogDescription>
+                </AlertDialogTitle>
+                <AlertDialogDescription>
                   A copy will be created as a draft with all questions included. Assignments and rules will not be copied.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={duplicateFormMutation.isPending}>Cancel</Button>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="mt-6 gap-2">
+                <AlertDialogCancel disabled={duplicateFormMutation.isPending}>Cancel</AlertDialogCancel>
                 <Button
                   onClick={() => handleDuplicateForm(false)}
                   disabled={duplicateFormMutation.isPending}
                 >
-                  {duplicateFormMutation.isPending ? <IpesSpinner inline success={duplicateFormMutation.success} className="w-4 h-4" /> : <Copy className="w-4 h-4 mr-2" />}
+                  {duplicateFormMutation.isPending ? <IpesSpinner inline success={duplicateFormMutation.success} className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   Duplicate
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
           {/* ── Release Results Confirmation Dialog ── */}
-          <Dialog
+          <AlertDialog
             open={modal.kind === "release"}
             onOpenChange={(open) => !open && !releaseResultsMutation.isPending && dispatchModal({ type: "CLOSE" })}
           >
-            <DialogContent className="max-w-md min-w-0">
-              <DialogHeader>
-                <DialogTitle className="break-all whitespace-normal overflow-hidden line-clamp-3 leading-tight">
+            <AlertDialogContent className="max-w-md min-w-0">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="break-words whitespace-normal overflow-hidden line-clamp-3 leading-tight">
                   Release Results for "{modal.kind === "release" ? modal.form.title : ""}"?
-                </DialogTitle>
-                <DialogDescription>
+                </AlertDialogTitle>
+                <AlertDialogDescription>
                   This will make the evaluation scores visible to all evaluatees.
                   The form will be deactivated for further responses.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={releaseResultsMutation.isPending}>Cancel</Button>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="mt-6 gap-2">
+                <AlertDialogCancel disabled={releaseResultsMutation.isPending}>Cancel</AlertDialogCancel>
                 <Button
                   className="bg-purple-600 hover:bg-purple-700 text-white"
                   onClick={handleReleaseResults}
                   disabled={releaseResultsMutation.isPending}
                 >
-                  {releaseResultsMutation.isPending ? <IpesSpinner inline success={releaseResultsMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
+                  {releaseResultsMutation.isPending ? <IpesSpinner inline success={releaseResultsMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4" />}
                   Yes, Release Results
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
         </TabsContent>
 
@@ -1046,14 +1054,14 @@ const AdminFormBuilder = () => {
                       </Button>
 
                       {/* Warning dialog for forms with completed responses */}
-                      <Dialog
+                      <AlertDialog
                         open={modal.kind === "saveWarning"}
                         onOpenChange={(open) => !open && !isSavingDraft && dispatchModal({ type: "CLOSE" })}
                       >
-                        <DialogContent className="max-w-md">
-                          <DialogHeader>
-                            <DialogTitle className="text-amber-600">Warning: Responses Will Be Affected</DialogTitle>
-                            <DialogDescription className="space-y-2 pt-2">
+                        <AlertDialogContent className="max-w-md">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="text-amber-600">Warning: Responses Will Be Affected</AlertDialogTitle>
+                            <AlertDialogDescription className="space-y-2 pt-2">
                               <p>
                                 This form has <strong>{completedAssignmentCount}</strong> completed evaluation{completedAssignmentCount !== 1 ? 's' : ''}.
                                 Saving these changes will reset their status from "Completed" to "In Progress".
@@ -1061,10 +1069,10 @@ const AdminFormBuilder = () => {
                               <p className="text-sm">
                                 Members who already submitted will need to review and resubmit their responses. Existing answers will be preserved where questions remain unchanged.
                               </p>
-                            </DialogDescription>
-                          </DialogHeader>
-                          <DialogFooter className="gap-2">
-                            <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={isSavingDraft}>Cancel</Button>
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="mt-6 gap-2">
+                            <AlertDialogCancel disabled={isSavingDraft}>Cancel</AlertDialogCancel>
                             <Button
                               variant="destructive"
                               onClick={performSaveDraft}
@@ -1073,9 +1081,9 @@ const AdminFormBuilder = () => {
                               {isSavingDraft ? <IpesSpinner inline success={draft.success} className="w-4 h-4" /> : null}
                               Save Anyway
                             </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
 
                       {isFormDraft && (
                         <>
@@ -1088,42 +1096,42 @@ const AdminFormBuilder = () => {
                             <Send className="w-4 h-4 mr-2" />
                             Activate Form
                           </Button>
-                          <Dialog
+                          <AlertDialog
                             open={modal.kind === "activateConfirm"}
                             onOpenChange={(open) => !open && !isActivating && dispatchModal({ type: "CLOSE" })}
                           >
-                            <DialogContent className="max-w-md">
-                              <DialogHeader>
-                                <DialogTitle className="break-all whitespace-normal overflow-hidden line-clamp-3 leading-tight">
+                            <AlertDialogContent className="max-w-md">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle className="break-words whitespace-normal overflow-hidden line-clamp-3 leading-tight">
                                   Activate "{selectedForm?.title}"?
-                                </DialogTitle>
-                                <DialogDescription>
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
                                   Activating changes the form state to 'Active' to allow responses.
-                                </DialogDescription>
-                              </DialogHeader>
-                              <DialogFooter className="gap-2">
-                                <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={isActivating}>Cancel</Button>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter className="mt-6 gap-2">
+                                <AlertDialogCancel disabled={isActivating}>Cancel</AlertDialogCancel>
                                 <Button
                                   className="gradient-hero text-primary-foreground"
                                   onClick={handleActivateForm}
                                   disabled={isActivating}
                                 >
-                                  {isActivating ? <IpesSpinner inline success={activateFormMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
+                                  {isActivating ? <IpesSpinner inline success={activateFormMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4" />}
                                   Yes, Activate
                                 </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
 
                           {/* Warning dialog for activate with completed responses */}
-                          <Dialog
+                          <AlertDialog
                             open={modal.kind === "activateWarning"}
                             onOpenChange={(open) => !open && !isActivating && dispatchModal({ type: "CLOSE" })}
                           >
-                            <DialogContent className="max-w-md">
-                              <DialogHeader>
-                                <DialogTitle className="text-amber-600">Warning: Responses Will Be Affected</DialogTitle>
-                                <DialogDescription className="space-y-2 pt-2">
+                            <AlertDialogContent className="max-w-md">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle className="text-amber-600">Warning: Responses Will Be Affected</AlertDialogTitle>
+                                <AlertDialogDescription className="space-y-2 pt-2">
                                   <p>
                                     This form has <strong>{completedAssignmentCount}</strong> completed evaluation{completedAssignmentCount !== 1 ? 's' : ''}.
                                     Saving these changes will reset their status from "Completed" to "In Progress".
@@ -1131,10 +1139,10 @@ const AdminFormBuilder = () => {
                                   <p className="text-sm">
                                     Members who already submitted will need to review and resubmit their responses. Existing answers will be preserved where questions remain unchanged.
                                   </p>
-                                </DialogDescription>
-                              </DialogHeader>
-                              <DialogFooter className="gap-2">
-                                <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={isActivating}>Cancel</Button>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter className="mt-6 gap-2">
+                                <AlertDialogCancel disabled={isActivating}>Cancel</AlertDialogCancel>
                                 <Button
                                   variant="destructive"
                                   onClick={performActivateForm}
@@ -1143,9 +1151,9 @@ const AdminFormBuilder = () => {
                                   {isActivating ? <IpesSpinner inline success={activateFormMutation.success} className="w-4 h-4" /> : null}
                                   Save & Activate
                                 </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </>
                       )}
 
@@ -1159,32 +1167,32 @@ const AdminFormBuilder = () => {
                             <Archive className="w-4 h-4 mr-2" />
                             Deactivate Form
                           </Button>
-                          <Dialog
+                          <AlertDialog
                             open={modal.kind === "deactivate"}
                             onOpenChange={(open) => !open && !deactivateFormMutation.isPending && dispatchModal({ type: "CLOSE" })}
                           >
-                            <DialogContent className="max-w-md">
-                              <DialogHeader>
-                                <DialogTitle className="break-all whitespace-normal overflow-hidden line-clamp-3 leading-tight">
+                            <AlertDialogContent className="max-w-md">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle className="break-words whitespace-normal overflow-hidden line-clamp-3 leading-tight">
                                   Deactivate "{selectedForm?.title}"?
-                                </DialogTitle>
-                                <DialogDescription>
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
                                   This will close the form to new evaluations, preventing any assignments from being completed.
-                                </DialogDescription>
-                              </DialogHeader>
-                              <DialogFooter className="gap-2">
-                                <Button variant="outline" onClick={() => dispatchModal({ type: "CLOSE" })} disabled={deactivateFormMutation.isPending}>Cancel</Button>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter className="mt-6 gap-2">
+                                <AlertDialogCancel disabled={deactivateFormMutation.isPending}>Cancel</AlertDialogCancel>
                                 <Button
                                   variant="destructive"
                                   onClick={handleDeactivateForm}
                                   disabled={deactivateFormMutation.isPending}
                                 >
-                                  {deactivateFormMutation.isPending ? <IpesSpinner inline success={deactivateFormMutation.success} className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4 mr-2" />}
+                                  {deactivateFormMutation.isPending ? <IpesSpinner inline success={deactivateFormMutation.success} className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
                                   Yes, Deactivate
                                 </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </>
                       )}
                     </div>

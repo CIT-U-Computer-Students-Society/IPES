@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogTitle, AlertDialogTrigger } from '../ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
+import { Badge } from '../ui/badge';
 import { RadioGroup, RadioGroupCard } from '../ui/radio-group';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../ui/form';
 
@@ -150,5 +152,33 @@ describe('Mantine shared UI migration', () => {
     expect(screen.getByRole('radio', { name: 'Poor' })).not.toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: 'Excellent' }));
     expect(screen.getByRole('radio', { name: 'Good' })).toBeChecked();
+  });
+
+  it('keeps tab label content inline and omits the close button and pr-8 padding on AlertDialog', async () => {
+    mount(
+      <>
+        <Tabs defaultValue="requests">
+          <TabsList>
+            <TabsTrigger value="requests">
+              Join Requests
+              <Badge variant="destructive" className="ml-2 inline-flex">1</Badge>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <AlertDialog defaultOpen>
+          <AlertDialogContent>
+            <AlertDialogTitle>Release Results</AlertDialogTitle>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction>Confirm</AlertDialogAction>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
+    );
+    const tab = screen.getByRole('tab', { name: /Join Requests/ });
+    const tabLabel = tab.querySelector('.mantine-Tabs-tabLabel');
+    expect(tabLabel).toHaveClass('inline-flex', 'items-center');
+    const dialog = await screen.findByRole('dialog', { name: 'Release Results' });
+    expect(dialog.querySelector('button[aria-label="Close"]')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Release Results' })).not.toHaveClass('pr-8');
   });
 });

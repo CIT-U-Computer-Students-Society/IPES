@@ -518,7 +518,7 @@ const AdminOrganization = () => {
           <TabsTrigger value="requests">
             Join Requests
             {pendingRequests && pendingRequests.length > 0 && (
-              <Badge variant="destructive" className="ml-2 px-1.5 py-0.5 text-[10px] min-w-[20px] rounded-full flex items-center justify-center">
+              <Badge variant="destructive" className="ml-2 px-1.5 py-0.5 text-[10px] min-w-[20px] rounded-full inline-flex items-center justify-center">
                 {pendingRequests.length}
               </Badge>
             )}
