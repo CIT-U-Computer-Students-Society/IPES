@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.1...web-v4.2.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **frontend:** align tab badges inline and use AlertDialog for form confirmations ([51bdb54](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/51bdb54326672223eabf6ff99b34fa90a2b895e1))
+* **frontend:** resolve Lottie WASM from React dependency ([13e7be2](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/13e7be20e2707da10db55d9c51857b50ebc6a26c))
+
 ## [4.2.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.0...web-v4.2.1) (2026-12-15)
 
 
