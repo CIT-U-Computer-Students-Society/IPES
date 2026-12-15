@@ -448,6 +448,7 @@ const AdminUsers = () => {
                     // role is populated by the server from OrganizationRole
                     const isAdmin = activeMemberships.some(m => m.role === 'Admin');
                     const isActive = activeMemberships.some(m => m.is_active);
+                    const assignments = activeMemberships.filter(m => m.id != null && m.is_active);
 
                     return (
                       <TableRow key={user.id}>
@@ -468,8 +469,10 @@ const AdminUsers = () => {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={isAdmin ? "default" : "secondary"}>
-                            {isAdmin && <Shield className="w-3 h-3 mr-1" />}
+                          <Badge
+                            variant={isAdmin ? "default" : "secondary"}
+                            leftSection={isAdmin && <Shield className="w-3 h-3" />}
+                          >
                             {isAdmin ? "Admin" : "Member"}
                           </Badge>
                         </TableCell>
@@ -482,10 +485,10 @@ const AdminUsers = () => {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          {activeMemberships.length === 0 ? "Unassigned" : (
+                          {assignments.length === 0 ? "Unassigned" : (
                             <div className="space-y-2">
-                              {activeMemberships.map((m, idx: number) => (
-                                <div key={idx} className="leading-tight">
+                              {assignments.map(m => (
+                                <div key={m.id} className="leading-tight">
                                   {m.unit_name}
                                   <br />
                                   <span className="text-xs opacity-80">{m.position_name}</span>
@@ -563,10 +566,10 @@ const AdminUsers = () => {
             <div className="space-y-3">
               <Label>Current Assignments</Label>
               {(() => {
-                const activeRoles = selectedUser?.memberships?.filter(m => m.organization_id === activeOrganizationId && m.is_active) || [];
+                const activeRoles = selectedUser?.memberships?.filter(m => m.organization_id === activeOrganizationId && m.is_active && m.id != null) || [];
 
                 if (activeRoles.length === 0) {
-                  return <p className="text-sm text-muted-foreground italic">No active roles in this organization.</p>;
+                  return <p className="text-sm text-muted-foreground italic">No unit or position assigned.</p>;
                 }
 
                 return (
