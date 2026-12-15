@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import { ThemeProvider } from '../theme-provider';
 import type { User } from '@/hooks/useUsers';
 
 let mockUsersState: User[] = [];
+let emptyList: 'units' | 'positions' | undefined;
 
 vi.mock('@/hooks/useUsers', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useUsers')>();
@@ -28,11 +29,11 @@ vi.mock('@/hooks/useUsers', async (importOriginal) => {
 
 vi.mock('@/hooks/useOrganizations', () => ({
   useOrganizationUnits: () => ({
-    data: [{ id: 10, name: 'Executive' }, { id: 11, name: 'Logistics' }],
+    data: emptyList === 'units' ? [] : [{ id: 10, name: 'Executive' }, { id: 11, name: 'Logistics' }],
     isLoading: false,
   }),
   usePositionTypes: () => ({
-    data: [{ id: 20, name: 'President' }, { id: 21, name: 'Officer' }],
+    data: emptyList === 'positions' ? [] : [{ id: 20, name: 'President' }, { id: 21, name: 'Officer' }],
     isLoading: false,
   }),
   useUpdateMembership: () => ({
@@ -72,6 +73,7 @@ function createWrapper() {
 
 describe('AdminUsers role dialog live derivation (#276)', () => {
   beforeEach(() => {
+    emptyList = undefined;
     localStorage.clear();
     localStorage.setItem('activeOrganizationId', '1');
     mockUsersState = [
@@ -101,6 +103,20 @@ describe('AdminUsers role dialog live derivation (#276)', () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it.each([
+    ['units', 'Select unit...', /No units yet.*Add Unit/],
+    ['positions', 'Select position...', /No positions yet.*Add Position Type/],
+  ] as const)('shows creation guidance when opening the empty %s dropdown', async (list, placeholder, guidance) => {
+    emptyList = list;
+    const { container } = render(<AdminUsers />, { wrapper: createWrapper() });
+    fireEvent.click(container.querySelector('.lucide-more-horizontal')!.closest('button')!);
+    fireEvent.click(await screen.findByText('Manage Roles'));
+    expect(screen.getByText(guidance)).not.toBeVisible();
+    fireEvent.click(screen.getByPlaceholderText(placeholder));
+    await waitFor(() => expect(screen.getByText(guidance)).toBeVisible());
+    expect(screen.getByRole('button', { name: 'Add Role Assignment' })).toBeDisabled();
   });
 
   it('keeps organization admins active without showing an empty removable assignment', async () => {
