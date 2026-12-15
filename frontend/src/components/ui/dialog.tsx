@@ -32,9 +32,9 @@ export function DialogContent({ className, children, ...props }: ComponentPropsW
   return <Modal.Root opened={dialog.open} onClose={() => dialog.setOpen(false)} id={dialog.id}
     centered size="100%" closeOnClickOutside={!dialog.alert} returnFocus trapFocus>
     <Modal.Overlay />
-    <Modal.Content classNames={{ content: cn('w-full max-w-lg', className) }} {...props}>
-      {!dialog.alert && <Modal.CloseButton aria-label="Close" className="absolute right-3 top-3 z-10" />}
-      <Modal.Body className="p-6">{children}</Modal.Body>
+    <Modal.Content classNames={{ content: cn('w-full max-w-lg max-h-[90dvh] flex flex-col', className) }} {...props}>
+      {!dialog.alert && <Modal.CloseButton aria-label="Close" className="absolute right-2.5 top-2.5 z-10 min-h-[36px] min-w-[36px]" />}
+      <Modal.Body className="p-4 sm:p-6 overflow-y-auto">{children}</Modal.Body>
     </Modal.Content>
   </Modal.Root>;
 }
