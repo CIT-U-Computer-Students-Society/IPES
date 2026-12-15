@@ -278,8 +278,7 @@ const AuditLog = () => {
                     {log.user_name || log.user_email || `User #${log.user_id}`}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className={`${colorClass} gap-1.5`}>
-                      <IconComponent className="w-3 h-3" />
+                    <Badge variant="secondary" className={colorClass} leftSection={<IconComponent className="w-3 h-3" />}>
                       {formatAuditAction(log.action)}
                     </Badge>
                   </TableCell>

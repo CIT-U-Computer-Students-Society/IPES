@@ -103,6 +103,23 @@ describe('AdminUsers role dialog live derivation (#276)', () => {
     cleanup();
   });
 
+  it('keeps organization admins active without showing an empty removable assignment', async () => {
+    const membership = mockUsersState[0].memberships[0];
+    Object.assign(membership, {
+      id: null, role: 'Admin', unit_id: null, unit_name: null, position_id: null, position_name: null,
+    });
+    const { container } = render(<AdminUsers />, { wrapper: createWrapper() });
+    const row = screen.getByText('member@cit.edu').closest('tr')!;
+    expect(within(row).getByText('Admin')).toBeVisible();
+    expect(within(row).getByText('Active')).toBeVisible();
+    expect(within(row).getByText('Unassigned')).toBeVisible();
+    fireEvent.click(container.querySelector('.lucide-more-horizontal')!.closest('button')!);
+    fireEvent.click(await screen.findByText('Manage Roles'));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('No unit or position assigned.')).toBeVisible();
+    expect(dialog.queryByTitle('Remove role')).toBeNull();
+  });
+
   it('updates the open Manage Roles dialog assignments when directory query data changes', async () => {
     const wrapper = createWrapper();
     const { container, rerender } = render(<AdminUsers />, { wrapper });
