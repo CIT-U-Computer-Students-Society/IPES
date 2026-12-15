@@ -24,7 +24,9 @@ We hope that this system will help in minimizing manual effort, reducing errors,
 Access the project documentation via the [Documentation Index](docs/README.md) or use the quick links below:
 
 ### Public Portal & User Guides
+*   [Live IPES Web Application](https://css-ipes-frontend-8p0d.onrender.com/)
 *   [Official Static Website & Visual Guides](https://cit-u-computer-students-society.github.io/IPES)
+*   [Website & Guide Media Regeneration Guide](website/README.md)
 
 ### General Overview
 *   [Project Manifesto](docs/Manifesto.md)

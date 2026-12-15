@@ -1,37 +1,47 @@
 ---
 title: 6. Cycle Progress & Results Release
-description: Monitor live response rates, close submission deadlines, compute statistical aggregates, and publish results to members.
+description: Monitor participation, export analytics and release an active form’s results to evaluatees.
 ---
 
-Once an evaluation cycle is active, administrators can track live completion progress and review participation rates on the **Cycle Management & Analytics** dashboard (`/admin/analytics`).
-
----
-
-## 1. Tracking Real-Time Completion & Releasing Results
-
-<img src="/IPES/images/annotated/admin/cycle-release.svg" alt="Cycle Management and Results Release Annotated Interface" class="guide-screenshot" />
-
-### Cycle State Transitions
+## Follow the form lifecycle
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Draft : Create Form Cycle
-    Draft --> Active : Activate Cycle (Generates Assignments)
-    Active --> Closed : Close Submissions at Deadline
-    Closed --> Released : Publish Verified Results to Officers
-    Released --> [*] : Permanent Historical Archive
+flowchart LR
+    Draft -->|Activate Form| Active
+    Active -->|Deactivate Form| Draft
+    Active -->|Release Results| Released
 ```
 
-### Action Sequence
+The form moves through **Draft → Active → Released**. Before release, **Deactivate Form** returns an active form to **Draft** for editing. Reactivate it before releasing results.
 
-1. <span class="step-badge-navy step-badge">1</span> **Live Participation Rate**:
-   - Monitor the progress bar tracking total assignments, completed forms, and pending evaluators.
+## Check participation
 
-2. **Step 1: Close Submissions**:
-   - When the deadline arrives, lock the form to transition status from **Active** to **Closed**. Once closed, members can no longer edit or submit responses.
+Use the [Evaluator Matrix](/IPES/admin/assignment-rules/) at `/admin/assignments` to find unfinished tasks. Open **Analytics** (`/admin/analytics`) to review the cycle as a whole.
 
-3. <span class="step-badge-amber step-badge">2</span> **Step 2: Release Results to Members**:
-   - After verifying all accomplishment reviews and final tallies, click **Release Results**.
-   - The system computes weighted averages, radar vectors, percentiles, and publishes anonymized scorecards to evaluated officers.
+<img class="guide-screenshot" src="/IPES/images/guides/admin/analytics-overview.png" alt="Analytics dashboard with participation, scores, unit comparisons, cycle selector and export menu" />
 
-Next, learn how to monitor security and compliance using the [System Audit Logs](/IPES/admin/audit-logs/).
+- <span class="step-badge step-badge-cyan">1</span> Compare **Participation Rate** and **Overall Score**. If participation is low, more submissions may change the score.
+- <span class="step-badge">2</span> Review **Performance by Unit** and **Top Performers** for the selected cycle.
+- <span class="step-badge step-badge-amber">3</span> Check the cycle selector before using **Export** to download a CSV or JSON report.
+
+## Release results
+
+In **Form Builder** (`/admin/forms`), open the active form’s menu under **All Forms** and choose **Release Results**.
+
+<img class="guide-screenshot" src="/IPES/images/guides/admin/release-results.png" alt="Confirmation dialog naming the form and explaining the effect of releasing results" />
+
+- <span class="step-badge">1</span> Check the form title and the release details. Choose **Cancel** if members still need to submit responses.
+- <span class="step-badge step-badge-amber">2</span> Choose **Yes, Release Results** to stop further responses and make [scorecards](/IPES/officer/results/) visible to evaluatees.
+
+A released form cannot return to Draft. Check the [audit log](/IPES/admin/audit-logs/) for the release event.
+
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Review analytics, release results and check the audit log</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/admin/analytics-overview.png" aria-label="Review analytics, release results and check the audit log">
+    <source src="/IPES/videos/guides/admin-cycle-release-audit.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>
