@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.3...web-v4.1.0) (2026-12-14)
+
+
+### Features
+
+* **frontend:** remove dark mode and enforce light theme ([9a9b4ad](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/9a9b4ad836974d2e579e92aa53a88f22a347b22c))
+
 ## [4.0.3](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.2...web-v4.0.3) (2026-12-14)
 
 
