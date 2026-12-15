@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.2.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.1.0...web-v4.2.0) (2026-12-15)
+
+
+### Features
+
+* **ui:** animate the IPES gear and reveal the checkmark on success ([9b0cc63](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/9b0cc6365bd045fc916f85a6be53e89982e18cbe))
+
+
+### Bug Fixes
+
+* **admin:** align badge icons and hide empty role assignments ([d430bd5](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/d430bd516f038d9b19f3442539142fa360240859))
+* **admin:** guide users through empty role assignment dropdowns ([6399d0d](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/6399d0db0267dacc63a46d2cd9edb5fb4dd848c8))
+* **frontend:** resolve TypeScript test diagnostics and add CI typecheck ([4b4ea45](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/4b4ea4516b84979cea8792b5d76064c2c806f852))
+* **navigation:** indicate that user guides open in a new tab ([8bd6357](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/8bd63578cd01f45ccdf41ef33f70420997f59c87))
+* **ui:** remove blocking spinner delays and isolate form builder mutations ([ab50243](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/ab5024327cfa54519cbf045f4e44134451552a80))
+
 ## [4.1.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.0.3...web-v4.1.0) (2026-12-14)
 
 
