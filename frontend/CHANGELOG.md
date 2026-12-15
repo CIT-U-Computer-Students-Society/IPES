@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.3.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.2...web-v4.3.0) (2026-12-15)
+
+
+### Features
+
+* **admin:** adapt admin dashboards, directory, form builder, and governance screens for mobile ([c2ac6d6](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c2ac6d68f31dc7680f1c24d9265ecc9d97ec3036))
+* **frontend:** add Material Design 3 adaptive navigation shells and auth layouts ([0c17d0a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/0c17d0a05ea389e1a39e7a50ebda83a44241c90d))
+* **officer:** redesign member portal pages for mobile and portrait viewports ([6bbb3ea](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/6bbb3ea90789455ffaffa5809e66d5ef4125367f))
+
+
+### Tests
+
+* **frontend:** add responsive layout coverage for adaptive shells and mobile views ([8ec1702](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/8ec1702af6c3c43ef3f4e3f112a714972fea49b2))
+
+## [4.2.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.1...web-v4.2.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **frontend:** align tab badges inline and use AlertDialog for form confirmations ([51bdb54](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/51bdb54326672223eabf6ff99b34fa90a2b895e1))
+* **frontend:** resolve Lottie WASM from React dependency ([13e7be2](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/13e7be20e2707da10db55d9c51857b50ebc6a26c))
+
 ## [4.2.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.0...web-v4.2.1) (2026-12-15)
 
 
