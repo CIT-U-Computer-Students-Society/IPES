@@ -81,23 +81,23 @@
 
 @layer components {
   .stat-card {
-    @apply bg-card rounded-xl p-6 shadow-card border border-border/50 transition-all duration-200 hover:shadow-md;
+    @apply bg-card rounded-xl p-4 sm:p-5 lg:p-6 shadow-card border border-border/60 transition-all duration-200 hover:shadow-md;
   }
 
   .page-header {
-    @apply mb-8;
+    @apply mb-5 sm:mb-6 lg:mb-8;
   }
 
   .page-title {
-    @apply text-2xl font-semibold text-foreground mb-1;
+    @apply text-xl sm:text-2xl font-semibold text-foreground mb-1;
   }
 
   .page-description {
-    @apply text-muted-foreground text-sm;
+    @apply text-muted-foreground text-xs sm:text-sm;
   }
 
   .evaluation-card {
-    @apply bg-card rounded-lg p-4 border border-border/50 shadow-card transition-all duration-200 hover:shadow-md hover:border-primary/20;
+    @apply bg-card rounded-xl p-4 border border-border/60 shadow-card transition-all duration-200 hover:shadow-md hover:border-primary/20;
   }
 
   .status-badge {
@@ -115,11 +115,36 @@
   .status-in-progress {
     @apply bg-primary/10 text-primary;
   }
+
+  .m3-touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 @layer utilities {
   .gradient-hero {
     background: var(--gradient-hero);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

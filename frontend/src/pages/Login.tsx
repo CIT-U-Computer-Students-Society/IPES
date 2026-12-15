@@ -58,24 +58,21 @@ const Login = () => {
       // Redirect to Organization Selector Hub with replace to prevent back navigation
       navigate("/select-organization", { replace: true });
     } catch (err) {
-      console.error('Login error:', err);
+      console.error("Login error:", err);
       let errorMsg = "";
 
-      if (err instanceof ApiError && err.data && typeof err.data === 'object') {
+      if (err instanceof ApiError && err.data && typeof err.data === "object") {
         const errorData = err.data as { message?: string; errors?: Record<string, string | string[]> };
 
-        // Handle field-specific errors if available
         let hasFieldErrors = false;
         if (errorData.errors) {
           const newFieldErrors: Record<string, string[]> = {};
 
           Object.entries(errorData.errors).forEach(([field, msgs]) => {
-            if (field === 'non_field_errors') {
-              // Collect non-field errors to show in the main alert
-              const nonFieldMsgs = Array.isArray(msgs) ? msgs.join('; ') : msgs;
+            if (field === "non_field_errors") {
+              const nonFieldMsgs = Array.isArray(msgs) ? msgs.join("; ") : msgs;
               errorMsg = errorMsg ? `${errorMsg}; ${nonFieldMsgs}` : nonFieldMsgs;
             } else {
-              // Collect field-specific errors
               newFieldErrors[field] = Array.isArray(msgs) ? msgs : [msgs];
               hasFieldErrors = true;
             }
@@ -86,7 +83,6 @@ const Login = () => {
           }
         }
 
-        // Fallback to message only if neither non-field nor field-specific errors were parsed
         if (!errorMsg && !hasFieldErrors) {
           errorMsg = errorData.message || "Login failed";
         }
@@ -103,69 +99,70 @@ const Login = () => {
   };
 
   return (
-    <div className="w-full max-w-[420px] bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-slate-100 animate-fade-up my-auto">
-      {/* Mobile Header */}
-      <div className="lg:hidden flex items-center gap-2 mb-8 justify-center text-[#293F55]">
-        <img src="/ipes-logo-colored.svg" alt="Logo" className="w-8 h-8" />
-        <span className="text-xl font-bold tracking-tight">IPES Portal</span>
-      </div>
-
-      <div className="mb-6">
-        <h2 className="text-3xl font-bold text-[#293F55] mb-2">Sign In</h2>
+    <div className="w-full max-w-[420px] lg:bg-white lg:p-8 lg:rounded-2xl lg:shadow-xl lg:border lg:border-slate-100 animate-fade-up my-auto mx-auto">
+      <div className="mb-5 sm:mb-6">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#293F55] mb-1.5">Sign In</h2>
         <p className="text-slate-500 text-sm">Please enter your official credentials to continue.</p>
       </div>
 
       <form onSubmit={handleLogin} className="space-y-4">
         {error && (
-          <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md border border-red-200 animate-fade-up">
+          <div
+            role="alert"
+            className="p-3 text-sm text-red-700 bg-red-50 rounded-lg border border-red-200 animate-fade-up"
+          >
             {error}
           </div>
         )}
-        <div className="space-y-2 animate-fade-up delay-100">
+
+        <div className="space-y-1.5 animate-fade-up delay-100">
           <Label htmlFor="email" className="text-[#293F55] font-semibold text-sm">
             Institutional Email
           </Label>
           <Input
             id="email"
             type="email"
+            autoComplete="email"
             placeholder="firstname.lastname@cit.edu"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={`h-12 bg-slate-50 border-slate-200 text-[#293F55] focus-visible:ring-[#293F55] focus-visible:ring-offset-0 focus-visible:border-[#293F55] transition-all ${fieldErrors.email ? "border-red-500 focus-visible:border-red-500" : ""}`}
+            className={`h-12 text-base bg-slate-50 border-slate-200 text-[#293F55] focus-visible:ring-[#293F55] focus-visible:ring-offset-0 focus-visible:border-[#293F55] transition-all ${
+              fieldErrors.email ? "border-red-500 focus-visible:border-red-500" : ""
+            }`}
             required
           />
           {fieldErrors.email && (
-            <p className="text-sm text-red-500 mt-1 animate-fade-up">
-              {fieldErrors.email[0]}
-            </p>
+            <p className="text-sm text-red-600 mt-1">{fieldErrors.email[0]}</p>
           )}
         </div>
 
-        <div className="space-y-2 animate-fade-up delay-200">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password" className="text-[#293F55] font-semibold text-sm">Password</Label>
-          </div>
+        <div className="space-y-1.5 animate-fade-up delay-200">
+          <Label htmlFor="password" className="text-[#293F55] font-semibold text-sm">
+            Password
+          </Label>
           <div className="relative">
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`h-12 bg-slate-50 border-slate-200 text-[#293F55] focus-visible:ring-[#293F55] focus-visible:ring-offset-0 focus-visible:border-[#293F55] transition-all pr-10 ${fieldErrors.password ? "border-red-500 focus-visible:border-red-500" : ""}`}
+              className={`h-12 text-base bg-slate-50 border-slate-200 text-[#293F55] focus-visible:ring-[#293F55] focus-visible:ring-offset-0 focus-visible:border-[#293F55] transition-all pr-12 ${
+                fieldErrors.password ? "border-red-500 focus-visible:border-red-500" : ""
+              }`}
               required
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#293F55] transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-slate-500 hover:text-[#293F55] transition-colors"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
           {fieldErrors.password && (
-            <p className="text-sm text-red-500 mt-1 animate-fade-up">
-              {fieldErrors.password[0]}
-            </p>
+            <p className="text-sm text-red-600 mt-1">{fieldErrors.password[0]}</p>
           )}
         </div>
 
@@ -180,18 +177,18 @@ const Login = () => {
         </div>
       </form>
 
-      <div className="mt-4 text-center animate-fade-up delay-300">
-        <p className="text-sm text-slate-500">
-          Don't have an account?{' '}
+      <div className="mt-5 text-center animate-fade-up delay-300">
+        <p className="text-sm text-slate-600">
+          Don't have an account?{" "}
           <button
+            type="button"
             onClick={() => navigate("/register")}
-            className="font-semibold text-[#FCBD78] hover:text-[#faa94f] transition-colors"
+            className="font-semibold text-[#293F55] underline decoration-[#FCBD78] decoration-2 underline-offset-4 hover:text-[#1b2b3a] transition-colors py-1"
           >
             Sign Up
           </button>
         </p>
       </div>
-
     </div>
   );
 };

@@ -28,8 +28,8 @@ export function PaginationControls({
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 border-t border-border ${
-        compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm"
+      className={`flex flex-wrap items-center justify-between gap-2 border-t border-border ${
+        compact ? "px-3 py-2 text-xs" : "px-3 sm:px-4 py-3 text-xs sm:text-sm"
       }`}
     >
       <span className="text-muted-foreground">
@@ -37,30 +37,32 @@ export function PaginationControls({
           ? `${start}–${end} of ${totalCount}`
           : `Showing ${start}–${end} of ${totalCount}`}
       </span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 ml-auto">
         <Button
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-[40px] sm:min-h-[36px] min-w-[40px] sm:min-w-0 px-2.5 sm:px-3"
           disabled={page <= 1 || isLoading}
           onClick={() => onPageChange(Math.max(1, page - 1))}
           aria-label="Previous page"
         >
           <ChevronLeft className="w-4 h-4" />
-          {!compact && <span className="ml-1">Previous</span>}
+          {!compact && <span className="hidden sm:inline ml-1">Previous</span>}
         </Button>
-        <span className="px-2 text-muted-foreground whitespace-nowrap">
+        <span className="px-2 text-muted-foreground whitespace-nowrap tabular-nums">
           Page {page} of {totalPages}
         </span>
         <Button
           type="button"
           variant="outline"
           size="sm"
+          className="min-h-[40px] sm:min-h-[36px] min-w-[40px] sm:min-w-0 px-2.5 sm:px-3"
           disabled={page >= totalPages || isLoading}
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           aria-label="Next page"
         >
-          {!compact && <span className="mr-1">Next</span>}
+          {!compact && <span className="hidden sm:inline mr-1">Next</span>}
           <ChevronRight className="w-4 h-4" />
         </Button>
       </div>

@@ -1,6 +1,8 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
 import { useSpinnerMutation } from "@/hooks/useSpinner";
 import { useEffect, useState, useMemo, useReducer, useRef } from "react";
+import { Drawer } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import {
   FileEdit,
   Plus,
@@ -19,6 +21,10 @@ import {
   Send,
   Info,
   Archive,
+  ChevronDown,
+  ChevronUp,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import {
   DndContext,
@@ -119,10 +125,18 @@ const questionTypes = [
 
 type LocalQuestion = Partial<Question> & { tempId?: string };
 
+const getQuestionKey = (question: LocalQuestion, idx: number) =>
+  String(question.id ?? question.tempId ?? `idx-${idx}`);
+
 interface SortableQuestionItemProps {
   question: LocalQuestion;
   idx: number;
+  totalQuestions: number;
   isLocked: boolean;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   handleQuestionChange: <K extends keyof Question>(index: number, field: K, value: Question[K]) => void;
   handleRemoveQuestion: (index: number) => void;
 }
@@ -130,7 +144,12 @@ interface SortableQuestionItemProps {
 const SortableQuestionItem = ({
   question,
   idx,
+  totalQuestions,
   isLocked,
+  isCollapsed,
+  onToggleCollapse,
+  onMoveUp,
+  onMoveDown,
   handleQuestionChange,
   handleRemoveQuestion,
 }: SortableQuestionItemProps) => {
@@ -151,100 +170,202 @@ const SortableQuestionItem = ({
     transform: CSS.Transform.toString(transform),
     transition,
     zIndex: isDragging ? 50 : undefined,
-    opacity: isDragging ? 0.3 : 1,
+    opacity: isDragging ? 0.35 : 1,
   };
+
+  const questionTypeLabel =
+    questionTypes.find((t) => t.id === question.input_type)?.name || question.input_type;
+  const isNumericType = question.input_type === "rating" || question.input_type === "number";
+  const displayOrder = question.order ?? idx + 1;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-start gap-3 p-4 rounded-lg border border-border bg-card hover:shadow-sm transition-shadow relative group ${isDragging ? 'shadow-lg border-primary/50' : ''}`}
+      className={`rounded-xl border border-border bg-card hover:shadow-sm transition-shadow group ${
+        isDragging ? "shadow-lg border-primary/50" : ""
+      }`}
     >
-      <div
-        {...attributes}
-        {...listeners}
-        className={`mt-2 ${isLocked ? "text-muted-foreground/30 cursor-not-allowed" : "cursor-move text-muted-foreground hover:text-foreground touch-none"}`}
-      >
-        <GripVertical className="w-5 h-5" />
-      </div>
-      <div className="flex-1 space-y-3">
-        <div className="flex items-center gap-2 mb-2">
-          <Badge variant="secondary" className="text-xs">
-            {questionTypes.find(t => t.id === question.input_type)?.name || question.input_type}
-          </Badge>
-          <span className="text-xs text-muted-foreground">Order: {question.order}</span>
-          {!question.id && <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 bg-blue-50">Unsaved</Badge>}
-        </div>
-
-        <div className="grid gap-2">
-          <Label>Question Text</Label>
-          <Input
-            value={question.text ?? ""}
-            onChange={(e) => handleQuestionChange(idx, 'text', e.target.value)}
-            placeholder="Type your question here..."
+      {/* Card Header Row */}
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 flex-wrap">
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
             disabled={isLocked}
-            maxLength={500}
-          />
+            aria-label={`Drag to reorder question ${displayOrder}`}
+            className={`inline-flex items-center justify-center min-h-[40px] min-w-[32px] -ml-1 rounded-md shrink-0 ${
+              isLocked
+                ? "text-muted-foreground/30 cursor-not-allowed"
+                : "cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground hover:bg-muted/60 touch-none"
+            }`}
+          >
+            <GripVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+
+          <span className="inline-flex items-center justify-center h-6 px-2 rounded-md bg-primary/10 text-primary text-xs font-semibold tabular-nums shrink-0">
+            Q{displayOrder}
+          </span>
+
+          <Badge variant="secondary" className="text-xs shrink-0">
+            {questionTypeLabel}
+          </Badge>
+
+          {question.is_required && (
+            <span
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0"
+              title="Required field"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+              <span className="hidden sm:inline">Required</span>
+            </span>
+          )}
+
+          {!question.id && (
+            <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 bg-blue-50 shrink-0">
+              Unsaved
+            </Badge>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-muted/30 p-3 rounded-md">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Weight</Label>
-            <Input
-              type="number"
-              step="0.5"
-              value={question.weight ?? ""}
-              onChange={(e) => handleQuestionChange(idx, 'weight', parseFloat(e.target.value))}
-              disabled={isLocked}
-            />
-          </div>
-          {(question.input_type === 'rating' || question.input_type === 'number') && (
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          {!isLocked && (
             <>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Min Value</Label>
-                <Input
-                  type="number"
-                  value={question.min_value ?? ""}
-                  onChange={(e) => handleQuestionChange(idx, 'min_value', parseInt(e.target.value, 10))}
-                  disabled={isLocked}
-                />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Max Value</Label>
-                <Input
-                  type="number"
-                  value={question.max_value ?? ""}
-                  onChange={(e) => handleQuestionChange(idx, 'max_value', parseInt(e.target.value, 10))}
-                  disabled={isLocked}
-                />
-              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="min-h-[40px] min-w-[40px] sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground"
+                onClick={onMoveUp}
+                disabled={idx === 0}
+                aria-label={`Move question ${displayOrder} up`}
+                title="Move up"
+              >
+                <ArrowUp className="w-4 h-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="min-h-[40px] min-w-[40px] sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground"
+                onClick={onMoveDown}
+                disabled={idx === totalQuestions - 1}
+                aria-label={`Move question ${displayOrder} down`}
+                title="Move down"
+              >
+                <ArrowDown className="w-4 h-4" />
+              </Button>
             </>
           )}
-          <div className="flex items-center pt-5 pl-2">
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(question.is_required)}
-                onChange={(e) => handleQuestionChange(idx, 'is_required', e.target.checked)}
-                disabled={isLocked}
-                className="rounded border-gray-300 text-primary shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50"
-              />
-              Required Field
-            </label>
-          </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="min-h-[40px] min-w-[40px] sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground"
+            onClick={onToggleCollapse}
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? `Expand question ${displayOrder}` : `Collapse question ${displayOrder}`}
+            title={isCollapsed ? "Expand question" : "Collapse question"}
+          >
+            {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="text-destructive min-h-[40px] min-w-[40px] sm:h-8 sm:w-8 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 transition-opacity"
+            onClick={() => handleRemoveQuestion(idx)}
+            disabled={isLocked}
+            aria-label={`Delete question ${displayOrder}`}
+            title="Delete question"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
         </div>
       </div>
-      <div className="absolute right-4 top-4 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-destructive h-8 w-8"
-          onClick={() => handleRemoveQuestion(idx)}
-          disabled={isLocked}
+
+      {/* Expand-in-Place Body */}
+      {isCollapsed ? (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          className="w-full text-left px-3.5 sm:px-4 pb-3.5 pt-1 border-t border-border/50 hover:bg-muted/25 transition-colors rounded-b-xl space-y-1.5"
         >
-          <Trash2 className="w-4 h-4" />
-        </Button>
-      </div>
+          <p className={`text-sm break-words line-clamp-2 ${question.text?.trim() ? "text-foreground font-medium" : "text-muted-foreground italic"}`}>
+            {question.text?.trim() || "Untitled question — tap to edit"}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span>Weight: {question.weight ?? "—"}</span>
+            {isNumericType && (
+              <span>Range: {question.min_value ?? "—"}–{question.max_value ?? "—"}</span>
+            )}
+            <span>{question.is_required ? "Required" : "Optional"}</span>
+          </div>
+        </button>
+      ) : (
+        <div className="px-3.5 sm:px-4 pb-4 pt-3 space-y-3 border-t border-border/50">
+          <div className="grid gap-1.5">
+            <Label>Question Text</Label>
+            <Input
+              value={question.text ?? ""}
+              onChange={(e) => handleQuestionChange(idx, "text", e.target.value)}
+              placeholder="Type your question here..."
+              disabled={isLocked}
+              maxLength={500}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 bg-muted/30 p-3 rounded-lg">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Weight</Label>
+              <Input
+                type="number"
+                step="0.5"
+                value={question.weight ?? ""}
+                onChange={(e) => handleQuestionChange(idx, "weight", parseFloat(e.target.value))}
+                disabled={isLocked}
+              />
+            </div>
+            {isNumericType && (
+              <>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Min Value</Label>
+                  <Input
+                    type="number"
+                    value={question.min_value ?? ""}
+                    onChange={(e) => handleQuestionChange(idx, "min_value", parseInt(e.target.value, 10))}
+                    disabled={isLocked}
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1 block">Max Value</Label>
+                  <Input
+                    type="number"
+                    value={question.max_value ?? ""}
+                    onChange={(e) => handleQuestionChange(idx, "max_value", parseInt(e.target.value, 10))}
+                    disabled={isLocked}
+                  />
+                </div>
+              </>
+            )}
+            <div className="col-span-2 sm:col-span-1 flex items-center sm:pt-5">
+              <label className="flex items-center gap-2.5 text-sm cursor-pointer min-h-[44px] sm:min-h-[36px] select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(question.is_required)}
+                  onChange={(e) => handleQuestionChange(idx, "is_required", e.target.checked)}
+                  disabled={isLocked}
+                  className="w-4 h-4 rounded border-gray-300 text-primary shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50"
+                />
+                <span>Required Field</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -273,6 +394,9 @@ const AdminFormBuilder = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("forms");
   const [modal, dispatchModal] = useReducer(formBuilderModalReducer, initialFormBuilderModal);
+  const isCompactBuilder = useMediaQuery("(max-width: 1023px)", false);
+  const [isAddQuestionDrawerOpen, setIsAddQuestionDrawerOpen] = useState(false);
+  const [collapsedQuestionIds, setCollapsedQuestionIds] = useState<Set<string>>(() => new Set());
 
   // Store ID + optional optimistic fallback for freshly created/duplicated forms
   const [selectedFormId, setSelectedFormId] = useState<number | null>(null);
@@ -384,6 +508,8 @@ const AdminFormBuilder = () => {
     setSelectedFormId(form.id);
     setEditingDetailsFormId(null);
     setDraftQuestionsState(null);
+    setCollapsedQuestionIds(new Set());
+    setIsAddQuestionDrawerOpen(false);
     setActiveTab(tab);
   };
 
@@ -712,8 +838,41 @@ const AdminFormBuilder = () => {
     }
   };
 
+  const handleMoveQuestion = (index: number, direction: -1 | 1) => {
+    if (isBuilderLocked) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= localQuestions.length) return;
+    setLocalQuestions((items) => {
+      const reordered = arrayMove(items, index, targetIndex);
+      return reordered.map((q, idx) => ({ ...q, order: idx + 1 }));
+    });
+  };
+
+  const toggleQuestionCollapse = (key: string) => {
+    setCollapsedQuestionIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const allQuestionsCollapsed =
+    localQuestions.length > 0 &&
+    localQuestions.every((q, idx) => collapsedQuestionIds.has(getQuestionKey(q, idx)));
+
+  const handleToggleAllQuestions = () => {
+    if (allQuestionsCollapsed) {
+      setCollapsedQuestionIds(new Set());
+    } else {
+      setCollapsedQuestionIds(new Set(localQuestions.map((q, idx) => getQuestionKey(q, idx))));
+    }
+  };
+
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
@@ -743,10 +902,10 @@ const AdminFormBuilder = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Form Builder</h1>
-          <p className="text-muted-foreground">Create and manage evaluation forms</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="page-title">Form Builder</h1>
+          <p className="page-description">Create and manage evaluation forms</p>
         </div>
         <Dialog
           open={modal.kind === "create"}
@@ -756,7 +915,7 @@ const AdminFormBuilder = () => {
           }}
         >
           <DialogTrigger asChild>
-            <Button className="gradient-hero text-primary-foreground">
+            <Button className="gradient-hero text-primary-foreground min-h-[44px] sm:min-h-0 w-full sm:w-auto shrink-0">
               <Plus className="w-4 h-4 mr-2" />
               Create Form
             </Button>
@@ -787,7 +946,7 @@ const AdminFormBuilder = () => {
                 />
               </div>
 
-              <Button className="w-full" onClick={handleCreateForm} disabled={createFormMutation.isPending}>
+              <Button className="w-full min-h-[44px]" onClick={handleCreateForm} disabled={createFormMutation.isPending}>
                 {createFormMutation.isPending ? <IpesSpinner inline success={createFormMutation.success} className="w-4 h-4" /> : null}
                 Create Form
               </Button>
@@ -797,12 +956,27 @@ const AdminFormBuilder = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="forms">All Forms</TabsTrigger>
-          <TabsTrigger value="builder" disabled={!selectedForm} className="max-w-[250px] sm:max-w-[350px]">
-            Form Editor {selectedForm && <span className="truncate ml-1 align-bottom inline-block max-w-[120px] sm:max-w-[200px]">({selectedForm.title})</span>}
+        <TabsList className="w-full justify-start overflow-x-auto no-scrollbar flex-nowrap max-w-full">
+          <TabsTrigger value="forms" className="shrink-0 min-h-[40px] whitespace-nowrap">
+            All Forms
           </TabsTrigger>
-          <TabsTrigger value="assignments" disabled={!selectedForm}>
+          <TabsTrigger
+            value="builder"
+            disabled={!selectedForm}
+            className="shrink-0 min-h-[40px] whitespace-nowrap max-w-[210px] sm:max-w-[320px]"
+          >
+            <span>Form Editor</span>
+            {selectedForm && (
+              <span className="truncate ml-1 align-bottom inline-block max-w-[96px] sm:max-w-[180px]">
+                ({selectedForm.title})
+              </span>
+            )}
+          </TabsTrigger>
+          <TabsTrigger
+            value="assignments"
+            disabled={!selectedForm}
+            className="shrink-0 min-h-[40px] whitespace-nowrap"
+          >
             Assignments {selectedForm && formRules.length > 0 && `(${formRules.length} rule${formRules.length !== 1 ? 's' : ''})`}
           </TabsTrigger>
         </TabsList>
@@ -812,7 +986,7 @@ const AdminFormBuilder = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Search forms..."
-              className="pl-10"
+              className="pl-10 min-h-[44px] sm:min-h-0"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -822,23 +996,30 @@ const AdminFormBuilder = () => {
             {filteredForms.map((form) => (
               <Card
                 key={form.id}
-                className="hover:shadow-md transition-shadow cursor-pointer select-none"
+                className="hover:shadow-md transition-shadow cursor-pointer select-none flex flex-col"
                 onDoubleClick={() => selectForm(form, "builder")}
                 title="Double-click to open in Form Editor"
               >
                 <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                         <FileEdit className="w-5 h-5 text-primary" />
                       </div>
-                      <div>
-                        <CardTitle className="text-base truncate max-w-[180px]" title={form.title}>{form.title}</CardTitle>
+                      <div className="min-w-0 flex-1">
+                        <CardTitle className="text-base line-clamp-2 break-words leading-snug" title={form.title}>
+                          {form.title}
+                        </CardTitle>
                       </div>
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 -mr-1.5 -mt-1"
+                          aria-label={`Actions for ${form.title}`}
+                        >
                           <MoreHorizontal className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -873,15 +1054,25 @@ const AdminFormBuilder = () => {
                     </DropdownMenu>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between text-sm">
+                <CardContent className="mt-auto">
+                  <div className="flex items-center justify-between gap-2 text-sm">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(form.status)}`}>
                       {getStatusText(form.status)}
                     </span>
                     <span className="text-muted-foreground text-xs">ID: #{form.id}</span>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                  <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>Created: {new Date(form.created_at).toLocaleDateString()}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="lg:hidden min-h-[36px] px-2.5 text-xs text-primary"
+                      onClick={() => selectForm(form, "builder")}
+                    >
+                      <Edit className="w-3.5 h-3.5 mr-1" />
+                      Open
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -982,8 +1173,8 @@ const AdminFormBuilder = () => {
 
         <TabsContent value="builder" className="space-y-4 pt-4">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Question Types Panel */}
-            <Card className="lg:col-span-1 h-fit sticky top-4">
+            {/* Desktop Question Types Panel (>= 1024px) */}
+            <Card className="hidden lg:block lg:col-span-1 h-fit lg:sticky lg:top-4">
               <CardHeader>
                 <CardTitle className="text-base">Add Question Types</CardTitle>
               </CardHeader>
@@ -999,59 +1190,87 @@ const AdminFormBuilder = () => {
                   </div>
                 )}
                 {questionTypes.map((type) => (
-                  <div
+                  <button
                     key={type.id}
+                    type="button"
+                    disabled={isBuilderLocked}
                     onClick={() => !isBuilderLocked && handleAddQuestion(type.id)}
-                    className={`flex items-center gap-3 p-3 rounded-lg border border-border transition-colors ${
+                    className={`w-full text-left flex items-center gap-3 p-3 rounded-lg border border-border transition-colors ${
                       isBuilderLocked
                         ? "opacity-50 cursor-not-allowed"
                         : "hover:bg-muted cursor-pointer"
                     }`}
                   >
-                    <type.icon className="w-5 h-5 text-primary" />
-                    <div>
+                    <type.icon className="w-5 h-5 text-primary shrink-0" />
+                    <div className="min-w-0">
                       <p className="text-sm font-medium">{type.name}</p>
                       <p className="text-xs text-muted-foreground">{type.description}</p>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </CardContent>
             </Card>
 
             {/* Form Editor */}
-            <div className="lg:col-span-3 space-y-4">
+            <div className="lg:col-span-3 space-y-4 min-w-0">
               <Card>
-                <CardHeader>
+                <CardHeader className="p-4 sm:p-6">
+                  {/* Compact viewport lock notices (< 1024px) */}
+                  {isFormActive && (
+                    <div className="lg:hidden bg-amber-50 text-amber-800 text-xs p-2.5 rounded-md border border-amber-200 mb-3">
+                      Form is active. Deactivate to edit questions.
+                    </div>
+                  )}
+                  {isFormReleased && (
+                    <div className="lg:hidden bg-purple-50 text-purple-800 text-xs p-2.5 rounded-md border border-purple-200 mb-3">
+                      Results have been released. This form is read-only.
+                    </div>
+                  )}
+
                   <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0 w-full pr-4">
-                      <div className="flex items-center flex-wrap gap-2 mb-2">
-                        <CardTitle className="leading-tight break-words whitespace-normal line-clamp-5 text-balance max-w-full">
+                    <div className="flex-1 min-w-0 w-full xl:pr-4">
+                      <div className="flex items-center flex-wrap gap-2 mb-1.5">
+                        <CardTitle className="leading-tight break-words whitespace-normal line-clamp-3 sm:line-clamp-5 text-balance max-w-full">
                           {selectedForm?.title}
                         </CardTitle>
                         {isFormActive && <Badge className="bg-green-100 text-green-700 hover:bg-green-100 whitespace-nowrap">Published</Badge>}
                         {isFormReleased && <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100 whitespace-nowrap">Results Released</Badge>}
                       </div>
                       {selectedForm?.description && (
-                        <p className="text-sm text-muted-foreground mt-1 truncate">{selectedForm.description}</p>
+                        <p className="text-sm text-muted-foreground mt-1 break-words line-clamp-2 sm:line-clamp-3">
+                          {selectedForm.description}
+                        </p>
                       )}
                       {isFormDraft && hasQuestionChanges() && (
-                        <div className="flex items-center gap-2 mt-3 text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-md text-xs w-fit animate-in fade-in slide-in-from-top-1">
-                          <Info className="w-3.5 h-3.5 text-amber-500" />
+                        <div className="flex items-center gap-2 mt-3 text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-md text-xs w-full sm:w-fit animate-in fade-in slide-in-from-top-1">
+                          <Info className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                           <span className="font-medium">You have unsaved changes in this form.</span>
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       {isFormDraft && (
-                        <Button variant="outline" size="sm" onClick={handleOpenEditDetails}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-[44px] lg:min-h-0 flex-1 sm:flex-none"
+                          onClick={handleOpenEditDetails}
+                        >
                           <Edit className="w-4 h-4 mr-2" />
                           Edit Details
                         </Button>
                       )}
-                      <Button variant="outline" onClick={handleSaveDraft} disabled={isBuilderLocked || isSavingDraft}>
-                        {isSavingDraft || draft.success ? <IpesSpinner inline success={draft.success} className="w-4 h-4" /> : <Save className="w-4 h-4 mr-2" />}
-                        {draft.success ? "Saved" : isSavingDraft ? "Saving..." : "Save Draft"}
-                      </Button>
+                      {(!isCompactBuilder || !isFormDraft) && (
+                        <Button
+                          variant="outline"
+                          className="min-h-[44px] lg:min-h-0 flex-1 sm:flex-none"
+                          onClick={handleSaveDraft}
+                          disabled={isBuilderLocked || isSavingDraft}
+                        >
+                          {isSavingDraft || draft.success ? <IpesSpinner inline success={draft.success} className="w-4 h-4" /> : <Save className="w-4 h-4 mr-2" />}
+                          {draft.success ? "Saved" : isSavingDraft ? "Saving..." : "Save Draft"}
+                        </Button>
+                      )}
 
                       {/* Warning dialog for forms with completed responses */}
                       <AlertDialog
@@ -1088,7 +1307,7 @@ const AdminFormBuilder = () => {
                       {isFormDraft && (
                         <>
                           <Button
-                            className="gradient-hero text-primary-foreground focus:ring-2 focus:ring-primary focus:outline-none"
+                            className="gradient-hero text-primary-foreground focus:ring-2 focus:ring-primary focus:outline-none min-h-[44px] lg:min-h-0 flex-1 sm:flex-none"
                             onClick={() => dispatchModal({ type: "OPEN_ACTIVATE_CONFIRM" })}
                             disabled={localQuestions.length === 0 || isActivating}
                             title={localQuestions.length === 0 ? "Add at least one question before activating this form" : ""}
@@ -1161,7 +1380,7 @@ const AdminFormBuilder = () => {
                         <>
                           <Button
                             variant="outline"
-                            className="text-amber-700 font-semibold border-amber-500 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-600 transition-all duration-200 shadow-sm"
+                            className="text-amber-700 font-semibold border-amber-500 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-600 transition-all duration-200 shadow-sm min-h-[44px] lg:min-h-0 flex-1 sm:flex-none"
                             onClick={() => dispatchModal({ type: "OPEN_DEACTIVATE" })}
                           >
                             <Archive className="w-4 h-4 mr-2" />
@@ -1200,7 +1419,7 @@ const AdminFormBuilder = () => {
 
                   {/* Inline Edit Details Panel */}
                   {isEditingDetails && isFormDraft && (
-                    <div className="mt-4 p-4 rounded-lg border border-border bg-muted/30 space-y-4">
+                    <div className="mt-4 p-3.5 sm:p-4 rounded-lg border border-border bg-muted/30 space-y-4">
                       <p className="text-sm font-semibold">Edit Form Details</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="sm:col-span-2 space-y-1">
@@ -1238,9 +1457,9 @@ const AdminFormBuilder = () => {
                           />
                         </div>
                       </div>
-                      <div className="flex gap-2 justify-end">
-                        <Button variant="outline" size="sm" onClick={() => setIsEditingDetails(false)}>Cancel</Button>
-                        <Button size="sm" onClick={handleSaveDetails} disabled={updateFormMutation.isPending}>
+                      <div className="flex flex-wrap gap-2 justify-end">
+                        <Button variant="outline" size="sm" className="min-h-[40px] sm:min-h-0" onClick={() => setIsEditingDetails(false)}>Cancel</Button>
+                        <Button size="sm" className="min-h-[40px] sm:min-h-0" onClick={handleSaveDetails} disabled={updateFormMutation.isPending}>
                           {updateFormMutation.isPending ? <IpesSpinner inline success={updateFormMutation.success} className="w-4 h-4" /> : <Save className="w-4 h-4 mr-2" />}
                           Save Changes
                         </Button>
@@ -1248,7 +1467,41 @@ const AdminFormBuilder = () => {
                     </div>
                   )}
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 space-y-4">
+                  {/* Questions Section Toolbar */}
+                  {!questionsLoading && localQuestions.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {localQuestions.length} question{localQuestions.length !== 1 ? "s" : ""}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        {localQuestions.length >= 3 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-[36px] text-xs text-muted-foreground hover:text-foreground"
+                            onClick={handleToggleAllQuestions}
+                          >
+                            {allQuestionsCollapsed ? "Expand All" : "Collapse All"}
+                          </Button>
+                        )}
+                        {!isBuilderLocked && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="lg:hidden min-h-[40px]"
+                            onClick={() => setIsAddQuestionDrawerOpen(true)}
+                          >
+                            <Plus className="w-4 h-4 mr-1.5" />
+                            Add Question
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {questionsLoading ? (
                     <div className="p-8 text-center text-muted-foreground animate-pulse">Loading questions...</div>
                   ) : (
@@ -1261,25 +1514,48 @@ const AdminFormBuilder = () => {
                         items={localQuestions.map((q, idx) => q.id || q.tempId || `idx-${idx}`)}
                         strategy={verticalListSortingStrategy}
                       >
-                        <div className="space-y-4">
-                          {localQuestions.map((question, idx) => (
-                            <SortableQuestionItem
-                              key={question.id || question.tempId || `idx-${idx}`}
-                              question={question}
-                              idx={idx}
-                              isLocked={isBuilderLocked}
-                              handleQuestionChange={handleQuestionChange}
-                              handleRemoveQuestion={handleRemoveQuestion}
-                            />
-                          ))}
+                        <div className="space-y-3 sm:space-y-4">
+                          {localQuestions.map((question, idx) => {
+                            const key = getQuestionKey(question, idx);
+                            return (
+                              <SortableQuestionItem
+                                key={key}
+                                question={question}
+                                idx={idx}
+                                totalQuestions={localQuestions.length}
+                                isLocked={isBuilderLocked}
+                                isCollapsed={collapsedQuestionIds.has(key)}
+                                onToggleCollapse={() => toggleQuestionCollapse(key)}
+                                onMoveUp={() => handleMoveQuestion(idx, -1)}
+                                onMoveDown={() => handleMoveQuestion(idx, 1)}
+                                handleQuestionChange={handleQuestionChange}
+                                handleRemoveQuestion={handleRemoveQuestion}
+                              />
+                            );
+                          })}
                         </div>
                       </SortableContext>
                     </DndContext>
                   )}
 
                   {localQuestions.length === 0 && !questionsLoading && (
-                    <div className="py-12 text-center border-2 border-dashed border-border rounded-lg text-muted-foreground">
-                      No questions yet. Click a question type on the left to add one.
+                    <div className="py-10 px-4 text-center border-2 border-dashed border-border rounded-lg text-muted-foreground space-y-3">
+                      <p className="text-sm">
+                        No questions yet.{" "}
+                        <span className="hidden lg:inline">Click a question type on the left to add one.</span>
+                        <span className="lg:hidden">Tap &ldquo;Add Question&rdquo; below to add your first question.</span>
+                      </p>
+                      {!isBuilderLocked && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="lg:hidden min-h-[44px]"
+                          onClick={() => setIsAddQuestionDrawerOpen(true)}
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Add Question
+                        </Button>
+                      )}
                     </div>
                   )}
 
@@ -1291,21 +1567,92 @@ const AdminFormBuilder = () => {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Sticky Compact Draft Action Bar (< 1024px) */}
+              {isCompactBuilder && isFormDraft && (
+                <div className="sticky bottom-[72px] sm:bottom-4 z-30 lg:hidden bg-card/95 backdrop-blur border border-border shadow-lg rounded-xl p-2.5 flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 min-h-[44px]"
+                    onClick={() => setIsAddQuestionDrawerOpen(true)}
+                  >
+                    <Plus className="w-4 h-4 mr-1.5" />
+                    Add Question
+                  </Button>
+                  <Button
+                    type="button"
+                    className="flex-1 min-h-[44px] bg-primary text-primary-foreground hover:bg-primary/90"
+                    onClick={handleSaveDraft}
+                    disabled={isBuilderLocked || isSavingDraft}
+                  >
+                    {isSavingDraft || draft.success ? (
+                      <IpesSpinner inline success={draft.success} className="w-4 h-4 mr-1.5" />
+                    ) : (
+                      <Save className="w-4 h-4 mr-1.5" />
+                    )}
+                    {draft.success ? "Saved" : isSavingDraft ? "Saving..." : "Save Draft"}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Mantine Bottom Drawer for Adding Question Types (< 1024px) */}
+          <Drawer
+            opened={isAddQuestionDrawerOpen}
+            onClose={() => setIsAddQuestionDrawerOpen(false)}
+            position="bottom"
+            size="auto"
+            radius="lg"
+            title={
+              <div>
+                <p className="text-sm font-semibold text-foreground">Add Question</p>
+                <p className="text-xs text-muted-foreground font-normal">Choose a response format</p>
+              </div>
+            }
+            styles={{
+              content: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, maxHeight: "75dvh" },
+              body: { paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" },
+            }}
+          >
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              {questionTypes.map((type) => (
+                <button
+                  key={type.id}
+                  type="button"
+                  disabled={isBuilderLocked}
+                  onClick={() => {
+                    if (isBuilderLocked) return;
+                    handleAddQuestion(type.id);
+                    setIsAddQuestionDrawerOpen(false);
+                  }}
+                  className="flex flex-col items-start gap-2 p-3.5 rounded-xl border border-border bg-card hover:bg-muted/60 active:scale-[0.99] transition-all text-left min-h-[96px] disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <type.icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground leading-snug">{type.name}</p>
+                    <p className="text-xs text-muted-foreground leading-snug mt-0.5">{type.description}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Drawer>
         </TabsContent>
 
         {/* ── Assignments Tab ── */}
         <TabsContent value="assignments" className="space-y-6 pt-4">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Assignment Rules for: {selectedForm?.title}</CardTitle>
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="text-base break-words">Assignment Rules for: {selectedForm?.title}</CardTitle>
               <p className="text-sm text-muted-foreground">
                 Define who evaluates whom. Each rule cross-matches all matching evaluators with all matching evaluatees.
                 Leave a field blank to match <em>any</em> unit or position.
               </p>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 space-y-6">
               {isFormReleased && (
                 <div className="bg-purple-50 text-purple-800 text-xs p-3 rounded border border-purple-200">
                   Results have been released. Assignment rules are locked.
@@ -1313,7 +1660,7 @@ const AdminFormBuilder = () => {
               )}
 
               {/* Rule Builder */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-muted/30 rounded-lg border border-border">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 p-3.5 sm:p-4 bg-muted/30 rounded-lg border border-border">
                 {/* Evaluator Side */}
                 <div className="space-y-3">
                   <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Evaluator (Who evaluates)</p>
@@ -1381,18 +1728,22 @@ const AdminFormBuilder = () => {
                 </div>
 
                 {/* Exclude Self + Add Button */}
-                <div className="md:col-span-2 flex items-center justify-between pt-2">
-                  <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border/60">
+                  <label className="flex items-center gap-2.5 text-sm cursor-pointer min-h-[44px] sm:min-h-0">
                     <input
                       type="checkbox"
                       checked={newRule.exclude_self}
                       onChange={(e) => setNewRule(r => ({ ...r, exclude_self: e.target.checked }))}
                       disabled={isFormReleased}
-                      className="rounded border-gray-300 text-primary"
+                      className="w-4 h-4 rounded border-gray-300 text-primary shrink-0"
                     />
-                    Exclude self-evaluation (evaluator ≠ evaluatee)
+                    <span>Exclude self-evaluation (evaluator ≠ evaluatee)</span>
                   </label>
-                  <Button onClick={handleAddRule} disabled={createRuleMutation.isPending || isFormReleased}>
+                  <Button
+                    onClick={handleAddRule}
+                    disabled={createRuleMutation.isPending || isFormReleased}
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0"
+                  >
                     {createRuleMutation.isPending || createRuleMutation.success ? <IpesSpinner inline success={createRuleMutation.success} className="w-4 h-4" /> : <Plus className="w-4 h-4 mr-2" />}
                     Add Rule
                   </Button>
@@ -1409,18 +1760,19 @@ const AdminFormBuilder = () => {
                   </div>
                 )}
                 {formRules.map((rule) => (
-                  <div key={rule.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-card">
-                    <div className="flex items-center gap-3">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
-                      <p className="text-sm font-mono">{ruleLabel(rule)}</p>
-                      {rule.exclude_self && <Badge variant="outline" className="text-xs">No self-eval</Badge>}
+                  <div key={rule.id} className="flex items-start sm:items-center justify-between gap-3 p-3 rounded-lg border border-border bg-card">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                      <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                      <p className="text-sm font-mono break-words min-w-0">{ruleLabel(rule)}</p>
+                      {rule.exclude_self && <Badge variant="outline" className="text-xs shrink-0">No self-eval</Badge>}
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-destructive h-8 w-8"
+                      className="text-destructive min-h-[40px] min-w-[40px] sm:h-8 sm:w-8 shrink-0"
                       onClick={() => handleDeleteRule(rule)}
                       disabled={deletingRuleIds.has(rule.id) || isFormReleased}
+                      aria-label="Remove assignment rule"
                     >
                       {deletingRuleIds.has(rule.id)
                         ? <IpesSpinner inline className="w-4 h-4" />
@@ -1432,32 +1784,44 @@ const AdminFormBuilder = () => {
 
               {/* Generate Button */}
               {(formRules.length > 0 || rulesLoading) && (
-                <div className="pt-2 border-t border-border flex items-center justify-between">
-                  <p className="text-sm text-muted-foreground">
-                    {rulesLoading
-                      ? "Loading rules…"
-                      : `Applies ${formRules.length} rule(s) to generate concrete person-to-person assignments. Existing assignments are never duplicated.`}
-                  </p>
-                  <Button
-                    className="gradient-hero text-primary-foreground"
-                    onClick={handleGenerateAssignments}
-                    disabled={
-                      generateMutation.isPending ||
-                      rulesLoading ||
-                      !isFormActive ||
-                      serverQuestionCount === 0
-                    }
-                    title={
-                      !isFormActive
-                        ? "Activate the form before generating assignments"
-                        : serverQuestionCount === 0
-                          ? "Form must have questions before assignments can be generated"
-                          : ""
-                    }
-                  >
-                    {generateMutation.isPending || generateMutation.success ? <IpesSpinner inline success={generateMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
-                    Generate Assignments
-                  </Button>
+                <div className="pt-4 border-t border-border space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      {rulesLoading
+                        ? "Loading rules…"
+                        : `Applies ${formRules.length} rule(s) to generate concrete person-to-person assignments. Existing assignments are never duplicated.`}
+                    </p>
+                    <Button
+                      className="gradient-hero text-primary-foreground w-full sm:w-auto min-h-[44px] sm:min-h-0 shrink-0"
+                      onClick={handleGenerateAssignments}
+                      disabled={
+                        generateMutation.isPending ||
+                        rulesLoading ||
+                        !isFormActive ||
+                        serverQuestionCount === 0
+                      }
+                      title={
+                        !isFormActive
+                          ? "Activate the form before generating assignments"
+                          : serverQuestionCount === 0
+                            ? "Form must have questions before assignments can be generated"
+                            : ""
+                      }
+                    >
+                      {generateMutation.isPending || generateMutation.success ? <IpesSpinner inline success={generateMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
+                      Generate Assignments
+                    </Button>
+                  </div>
+                  {!rulesLoading && (!isFormActive || serverQuestionCount === 0) && (
+                    <div className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                      <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        {!isFormActive
+                          ? "Activate this form in the Form Editor tab before generating assignments."
+                          : "Add at least one question in the Form Editor tab before generating assignments."}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
