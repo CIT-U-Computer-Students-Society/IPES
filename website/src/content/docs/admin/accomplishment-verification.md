@@ -1,29 +1,27 @@
 ---
 title: 5. Accomplishment Verification
-description: Review officer portfolio submissions, inspect evidence links, and approve or reject entries with constructive feedback.
+description: Review supporting evidence and record a verification decision or a reason for rejection.
 ---
 
-The **Accomplishment Verification Queue** (`/admin/accomplishments`) allows administrators to inspect and validate the evidence officers submit regarding their achievements during the term.
+Open **Accomplishments** (`/admin/accomplishments`) and find the submission under **Pending**. Select the eye icon to open the **Review Accomplishment** dialog.
 
-Verified accomplishments ensure that peer ratings and administrative reviews are anchored in verified contributions.
+## Review the evidence
 
----
+<img class="guide-screenshot" src="/IPES/images/guides/admin/accomplishment-review.png" alt="Review Accomplishment dialog with submitted details, documentation, comments and decision buttons" />
 
-## 1. Reviewing Proof & Making Decisions
+- <span class="step-badge">1</span> Compare Maria Santos’s **CIT-U Leadership Colloquium Research Report**, completed October 15, 2026, with the submitted description. If she provided a proof link, use **View Documentation** to inspect it.
+- <span class="step-badge step-badge-amber">2</span> Enter feedback under **Accomplishment Comments**. A reason is required for rejection. For example, “Please give the review team access to the report and resubmit.”
+- <span class="step-badge step-badge-emerald">3</span> Choose **Verify** if the evidence supports the entry or **Reject** if it needs correction. Verified work becomes visible to evaluators.
 
-<img src="/IPES/images/annotated/admin/accomplishment-review.svg" alt="Admin Accomplishment Verification Drawer Annotated Interface" class="guide-screenshot" />
+You cannot verify or reject your own submission. Ask another administrator in the same organization to review it.
 
-### Verification Workflow
-
-1. <span class="step-badge-amber step-badge">1</span> **Inspect Proof Link**:
-   - Click **Open Link &rarr;** to open and examine event photos, meeting minutes, shared spreadsheets, or certificates submitted by the officer.
-
-2. <span class="step-badge">2</span> **Reviewer Remarks / Decision Notes**:
-   - For approvals: Optional praise or confirmation note.
-   - For rejections: **Required**. Provide clear, actionable instructions explaining what additional evidence is needed (e.g., *"Please attach the attendance log or event permit"*).
-
-3. <span class="step-badge-emerald step-badge">3</span> **Approve or Reject**:
-   - **Approve & Verify**: Validates the achievement and permanently marks it as Verified.
-   - **Reject with Notes**: Returns the item to the officer's portfolio with rejection feedback for resubmission.
-
-Next, learn how to monitor submission progress and [Release Results](/IPES/admin/cycle-management/).
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Review a report and record a decision</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/admin/accomplishment-review.png" aria-label="Review a report and record a decision">
+    <source src="/IPES/videos/guides/admin-verification.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>

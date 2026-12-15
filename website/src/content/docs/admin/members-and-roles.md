@@ -1,33 +1,31 @@
 ---
 title: 2. Members & Role Permissions
-description: How administrators manage the organization roster, assign committee positions, and grant administrative privileges.
+description: Manage unit and position assignments separately from organization administrator privileges.
 ---
 
-The **User Directory** (`/admin/users`) is where administrators manage officer memberships, assign students to specific units and positions, and grant administrative access.
+Open the member directory at `/admin/users`. If someone is waiting to join, review their [join request](/IPES/admin/organization-setup/) first.
 
----
+## Assign a position
 
-## 1. Inviting or Adding Members
+<img class="guide-screenshot" src="/IPES/images/guides/admin/members-and-roles.png" alt="Manage Roles dialog showing a member’s current assignments and the unit and position selectors" />
 
-To register an officer into your organization, search for registered students by email or student ID, assign them to their unit and position, and select their organizational role:
+- <span class="step-badge">1</span> Find the member in the directory, open **Manage Roles** and check the name in the dialog header.
+- <span class="step-badge step-badge-amber">2</span> Review **Current Assignments**. If the member already holds the intended position in that unit, there’s no need to add it again.
+- <span class="step-badge step-badge-emerald">3</span> Under **Grant New Role**, select **Organization Unit** and **Position**, then choose **Add Role Assignment**. Check that the new assignment appears in the list.
 
-1. **Select User & Unit**: Match the student to their designated committee.
-2. **Assign Position**: Set their ranked role (Rank 1 for Chair/Head).
-3. **Term Range**: Define active tenure (e.g. AY 2026-2027).
-4. **Organization Role**:
-   - **Member**: Standard officer access. Can complete peer evaluations, view personal scorecards, and submit accomplishment portfolios.
-   - **Administrator**: Full administrative control over organization units, members, form cycles, verification, and audit logs.
+## Change Admin or Member access
 
-:::caution[Automatic Assignment Signal]
-When an active membership is created or reactivated while an evaluation cycle is in **Active** status, IPES automatically triggers assignment generation signals, ensuring the new officer immediately receives their relevant peer evaluation assignments.
-:::
+A unit head can have **Member** access. To change administrative access, use **Grant Admin Privileges** or **Revoke Admin Privileges** in the member’s directory menu. This permission applies to the selected organization.
 
----
+If a member changes committees, review their previous assignments too. Unit and position determine which [assignment rules](/IPES/admin/assignment-rules/) match them.
 
-## 2. Managing Active and Inactive Memberships
-
-In the member list table:
-- **Edit**: Update an officer's position, committee, or administrative role.
-- **Deactivate (Soft Delete)**: If an officer resigns or steps down, deactivate their membership. Deactivating preserves historical evaluation responses, ensuring that past evaluation analytics remain mathematically accurate.
-
-Next, learn how to create evaluation questionnaires in the [Evaluation Form Builder](/IPES/admin/form-builder/).
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Review memberships and grant a position</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/admin/members-and-roles.png" aria-label="Review memberships and grant a position">
+    <source src="/IPES/videos/guides/admin-org-and-roles.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>

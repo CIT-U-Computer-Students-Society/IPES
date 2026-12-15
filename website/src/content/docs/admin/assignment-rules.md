@@ -1,47 +1,29 @@
 ---
 title: 4. Assignment Rules Engine
-description: Configure declarative assignment rules to dynamically map which members evaluate each other across organizational units.
+description: Define who evaluates whom in Form Builder and check generated pairs in the Evaluator Matrix.
 ---
 
-One of IPES's most powerful capabilities is the **Assignment Rules Engine** (`/admin/assignments`). Instead of manually matching pairs or generating individualized Google Form links, administrators establish declarative rules.
+Open **Form Builder** (`/admin/forms`), select the form and switch to its **Assignments** tab. A rule describes two groups. Each generated assignment names one evaluator and one person they will evaluate.
 
-When the evaluation cycle transitions to **Active**, IPES parses these rules against your active membership roster and automatically generates all concrete evaluator-evaluatee pairs.
+## Set up a committee peer review
 
----
+<img class="guide-screenshot" src="/IPES/images/guides/admin/assignment-rules.png" alt="Evaluator and evaluatee filters with self-exclusion, saved rules and assignment generation" />
 
-## 1. Rule Types & Previewing the Matrix
+- <span class="step-badge">1</span> Set **Evaluator** and **Evaluatee** to the same unit, such as Committee on Research. Narrow either group by position if needed. Enable **Exclude self-evaluation** so members do not rate themselves.
+- <span class="step-badge step-badge-amber">2</span> Select **Add Rule** and review **Saved Rules**. For separate peer reviews within several committees, add one rule per committee.
+- <span class="step-badge step-badge-cyan">3</span> Once the form is **Active** with saved questions, select **Generate Assignments**. IPES skips pairs that already exist for this form.
 
-<img src="/IPES/images/annotated/admin/assignment-rules.svg" alt="Assignment Rules Engine and Matrix Preview Annotated Interface" class="guide-screenshot" />
+## Check the generated pairs
 
-### Assignment Rule Evaluation Flow
+Open `/admin/assignments` and select the cycle to see progress and the **Evaluator Matrix**. Check a member’s assigned peers against the committee roster. If someone is missing, verify their active membership and the filters on both sides of the rule in Form Builder.
 
-```mermaid
-flowchart TD
-    Rule{"Rule Type Defined"}
-    Rule -->|Peer-to-Peer| P2P["Intra-Unit Peers<br/>(Officers evaluate fellow committee members)"]
-    Rule -->|All-to-Head| A2H["Subordinates to Head<br/>(All unit officers evaluate Rank 1 Chair)"]
-    Rule -->|Head-to-All| H2A["Head to Subordinates<br/>(Rank 1 Chair evaluates all committee officers)"]
-    Rule -->|Self-Evaluation| SELF["Self Assessment<br/>(Officer evaluates own performance)"]
-
-    P2P --> Matrix["Assignment Matrix Generated<br/>(Concrete Evaluator-Evaluatee Pairs)"]
-    A2H --> Matrix
-    H2A --> Matrix
-    SELF --> Matrix
-```
-
-### Rule Archetypes
-
-1. <span class="step-badge-amber step-badge">1</span> **Rule Configuration**:
-   - **Peer-to-Peer (`PEER`)**: Members in the same committee evaluate each other (excluding self unless specified).
-   - **All-to-Head (`ALL_TO_HEAD`)**: All unit members evaluate their committee chair (Rank 1).
-   - **Head-to-All (`HEAD_TO_ALL`)**: Unit head evaluates all subordinate members in their committee.
-   - **Self-Evaluation (`SELF`)**: Members complete a reflective assessment of their own performance.
-
-2. <span class="step-badge-navy step-badge">2</span> **Matrix Preview Table**:
-   - Recalculates and displays all generated evaluator-to-evaluatee pairs (e.g. 48 Total Pairs) so administrators can verify coverage before cycle activation.
-
-:::caution[Verify Before Activating]
-Always verify the matrix preview to ensure every officer has appropriate evaluatees assigned before launching the cycle.
-:::
-
-Next, learn how to manage the [Accomplishment Verification Queue](/IPES/admin/accomplishment-verification/).
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Define peer groups and generate their tasks</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/admin/assignment-rules.png" aria-label="Define peer groups and generate their tasks">
+    <source src="/IPES/videos/guides/admin-form-and-rules.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>

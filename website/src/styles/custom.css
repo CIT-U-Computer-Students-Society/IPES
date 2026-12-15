@@ -344,6 +344,16 @@ header.header {
   box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
 }
 
+.step-badge-emerald {
+  background-color: #059669;
+  box-shadow: 0 2px 4px rgba(5, 150, 105, 0.3);
+}
+
+.step-badge-cyan {
+  background-color: #0891b2;
+  box-shadow: 0 2px 4px rgba(8, 145, 178, 0.3);
+}
+
 .step-badge-navy {
   background-color: #293f55;
   box-shadow: 0 2px 4px rgba(41, 63, 85, 0.3);
@@ -365,6 +375,51 @@ header.header {
 .guide-screenshot:hover {
   box-shadow: var(--ipes-shadow-lg);
   transform: translateY(-2px);
+}
+
+/* Walkthroughs use Starlight's theme colors in both modes. */
+.guide-video-card {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background-color: var(--sl-color-black);
+  box-shadow: var(--ipes-shadow-md);
+  margin: 1.5rem 0 2rem;
+  padding: 0.5rem;
+  overflow: hidden;
+}
+
+.guide-video-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
+  margin: -0.5rem -0.5rem 0.5rem;
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-gray-1);
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.guide-video-header > span {
+  margin: 0;
+}
+
+.guide-video-pill {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  font-size: 0.8rem;
+}
+
+.guide-video-card .guide-video {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0;
+  border-radius: 0.5rem;
 }
 
 /* Comparison Table */

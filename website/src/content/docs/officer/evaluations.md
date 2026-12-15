@@ -1,47 +1,29 @@
 ---
 title: 4. Answering Peer Evaluations
-description: Step-by-step instructions on filling out Likert rating rubrics, providing qualitative feedback, and submitting peer evaluations.
+description: Review an officer’s profile, save draft ratings and confirm your final submission.
 ---
 
-When an evaluation cycle is active, you are assigned specific fellow officers to evaluate according to your organization's assignment rules.
+## Check who you’re evaluating
 
-Navigate to **Evaluations** (`/member/evaluations`) or click **Start Form** from your dashboard queue.
+Open **Evaluations** (`/member/evaluations`) and select an assignment. Its individual page (`/member/evaluations/:id`) starts with the evaluatee’s profile. Check the name and review any verified accomplishments, then select **Next** to open the rubric.
 
----
+## Complete the rubric
 
-## The Evaluation Form Interface
+<img class="guide-screenshot" src="/IPES/images/guides/officer/evaluation-rubric.png" alt="Five-point rating cards, written feedback and draft and submission controls" />
 
-<img src="/IPES/images/annotated/officer/evaluation-rubric.svg" alt="Evaluation Rubric Annotated Interface" class="guide-screenshot" />
+- <span class="step-badge">1</span> On this form, choose a rating from **1–5** on each required Likert scale. Read the scale labels before scoring.
+- <span class="step-badge step-badge-amber">2</span> Use the remarks field to give specific feedback. For example, “Sharing the agenda a day early helped us prepare questions.”
+- <span class="step-badge step-badge-emerald">3</span> Choose **Save Draft** to return later. When you’ve checked all required answers, select **Submit**, then **Confirm Submit** in the dialog.
 
-### Evaluation Submission Flow
+The assignment progresses from **Pending → In Progress → Completed**. You can resume a draft with **Continue**. After confirmation, you can no longer edit the answers. [Results](/IPES/officer/results/) become available separately when an administrator releases them.
 
-```mermaid
-flowchart TD
-    Queue["Open Assigned Form<br/>from Dashboard Queue"] --> Criteria["Rate Competency Dimensions<br/>(1 to 5 Likert Rubrics)"]
-    Criteria --> Feedback["Write Qualitative Constructive Feedback"]
-    Feedback --> Decision{"Ready to finalize?"}
-    Decision -->|Need More Time| SaveDraft["Save Draft<br/>(Editable until cycle deadline)"]
-    Decision -->|Confirm & Lock| FinalSubmit["Submit Final Evaluation<br/>(Anonymized & Locked)"]
-```
-
-### Rating Criteria
-
-1. <span class="step-badge-amber step-badge">1</span> **5-Point Likert Rating Scale**:
-   - **1 — Unsatisfactory**: Consistently fails to meet basic role expectations.
-   - **2 — Needs Improvement**: Meets some requirements but requires frequent supervision.
-   - **3 — Satisfactory**: Reliably meets role expectations with good quality.
-   - **4 — Very Good**: Exceeds standard expectations; demonstrates proactive ownership.
-   - **5 — Outstanding**: Exceptional impact, inspirational leadership, and exemplary execution.
-   
-2. <span class="step-badge">2</span> **Constructive Qualitative Feedback**:
-   - Provide concrete examples of strengths and actionable suggestions for growth. Feedback is aggregated anonymously to encourage genuine professional development.
-
-3. <span class="step-badge">3</span> **Final Submission**:
-   - Click **Save Draft** to store your progress and return later.
-   - Click **Submit Final Evaluation** to finalize your assessment.
-
-:::caution[Submission Locking]
-Once an evaluation is submitted, the record is permanently locked to preserve evaluation integrity. If you made a critical error before the cycle closes, notify your administrator immediately.
-:::
-
-Next, learn how to interpret your [Evaluation Results](/IPES/officer/results/).
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Review a profile, rate performance and submit</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/officer/evaluation-rubric.png" aria-label="Review a profile, rate performance and submit">
+    <source src="/IPES/videos/guides/officer-evaluation-flow.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>
