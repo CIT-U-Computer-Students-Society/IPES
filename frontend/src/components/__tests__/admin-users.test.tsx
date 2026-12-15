@@ -83,6 +83,7 @@ describe('AdminUsers role dialog live derivation (#276)', () => {
         first_name: 'Member',
         last_name: 'User',
         is_active: true,
+        date_joined: '2026-01-01T00:00:00Z',
         display_picture: '',
         memberships: [
           {
@@ -93,6 +94,7 @@ describe('AdminUsers role dialog live derivation (#276)', () => {
             unit_name: 'Logistics',
             position_id: 21,
             position_name: 'Officer',
+            position_rank: 2,
             role: 'Member',
             is_active: true,
           },
@@ -171,6 +173,7 @@ describe('AdminUsers role dialog live derivation (#276)', () => {
             unit_name: 'Logistics',
             position_id: 21,
             position_name: 'Officer',
+            position_rank: 2,
             role: 'Member',
             is_active: true,
           },
@@ -182,6 +185,7 @@ describe('AdminUsers role dialog live derivation (#276)', () => {
             unit_name: 'Executive',
             position_id: 20,
             position_name: 'President',
+            position_rank: 1,
             role: 'Admin',
             is_active: true,
           },

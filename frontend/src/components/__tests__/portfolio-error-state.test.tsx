@@ -111,7 +111,7 @@ describe('Portfolio Request Failures and Actionable Error State (#246)', () => {
 
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <OfficerAccomplishments />
           </ThemeProvider>
         </MemoryRouter>
@@ -137,7 +137,7 @@ describe('Portfolio Request Failures and Actionable Error State (#246)', () => {
 
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <OfficerAccomplishments />
           </ThemeProvider>
         </MemoryRouter>
@@ -154,7 +154,7 @@ describe('Portfolio Request Failures and Actionable Error State (#246)', () => {
 
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <OfficerAccomplishments />
           </ThemeProvider>
         </MemoryRouter>
@@ -190,7 +190,7 @@ describe('Portfolio Request Failures and Actionable Error State (#246)', () => {
 
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <AdminAccomplishments />
           </ThemeProvider>
         </MemoryRouter>
@@ -212,7 +212,7 @@ describe('Portfolio Request Failures and Actionable Error State (#246)', () => {
 
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <AdminAccomplishments />
           </ThemeProvider>
         </MemoryRouter>
@@ -229,7 +229,7 @@ describe('Portfolio Request Failures and Actionable Error State (#246)', () => {
 
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <AdminAccomplishments />
           </ThemeProvider>
         </MemoryRouter>
