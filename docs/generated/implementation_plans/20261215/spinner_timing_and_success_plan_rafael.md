@@ -2,123 +2,148 @@
 
 ## Goal / Executive Summary
 
-Keep the original IPES gear spinning during visible waits and reveal the checkmark on confirmed success. Remove the 500 ms delay from mutation results and prevent duplicate or premature completion signals across route, layout and page loaders introduced in `9b0cc63`.
-
-The delay is observable in the implementation. Overwriting newer draft edits is a risk identified in review. No lost edits have been reproduced. Cover the sequence with a deterministic test before changing the behavior.
+Keep the animated IPES gear during loading states and show the checkmark only for confirmed user mutations whose trigger remains mounted. Remove the blocking 500 ms `await reveal()` delay from `useSpinnerMutation` and `useSuccessReveal`, eliminate the chained `"Page loaded"` pauses across `RouteBoundary`, layouts, and read-only pages introduced in `9b0cc63`, and fix concurrent rule-deletion state and CSS/reduced-motion edge cases without introducing unnecessary state-machine complexity.
 
 ## Critical Items
 
 > [!IMPORTANT]
-> Apply results, invalidate caches and handle errors as soon as requests settle. A visual timer must never decide which form, organization or action receives a result. Keep duplicate-submit protection while a request is pending.
+> Mutation results, cache invalidation, dialog closures, and notifications must execute immediately when requests settle. Never gate application callbacks on an animation timer. Keep duplicate-submit protection tied strictly to the in-flight request (`isPending`).
 
 > [!WARNING]
-> Suspense resolving confirms that code loaded. A page may still be fetching data or redirecting. Show a check only for a completed action or successful data load associated with the current view.
+> Remove the post-load checkmark reveal from `RouteBoundary`, layout auth guards, and read-only page loaders. Suspense resolving only confirms that a route chunk loaded; hiding mounted children with `display: none` for 500 ms chains multiple waits and can display `"Page loaded"` while an API request is still failing. For data loads, rendering the content is the success feedback.
+
+## Open Questions
+
+- For inline buttons that stay mounted after a mutation (e.g., **Save Draft**, **Export Log**, **Add Rule**, **Generate Assignments**), confirm whether a brief non-blocking ~500 ms checkmark state is desired or whether the existing toast alone is sufficient. This plan assumes keeping the non-blocking inline checkmark on mounted buttons while letting closing dialogs rely on their existing toast notifications.
 
 ## Proposed Changes
 
-### 1. Define the visual lifecycle
+### 1. Simplify spinner hooks and fallback animation
 
-| Event | Expected behavior |
+| Scenario | Expected behavior |
 | --- | --- |
-| Cached data or request finishes within 150 ms | Render immediately, skip the spinner and check |
-| Request remains pending | Show the complete rotating gear without a check |
-| Visible request succeeds | Apply the result immediately. Reveal the check in an existing visual slot without blocking interaction |
-| Error, cancellation, changed target or unmount | Cancel pending timers and animations. Never show a stale check |
-| Reduced motion | Show a static gear during a wait and immediate results with accessible success text |
-
-The 150 ms threshold is a proposed starting value. Keep the existing 140 ms settle and 260 ms check draw for visible successes. Allow up to 500 ms total for feedback when the target stays mounted.
+| Route chunks, layout auth checks, read queries | Render the rotating gear while loading; mount content or redirect immediately when ready (no post-load checkmark hold) |
+| Mutation whose button stays mounted | Resolve the TanStack Query `5.105.3` result immediately; trigger a non-blocking, timer-cleaned ~500 ms checkmark reveal |
+| Mutation whose dialog closes on success | Close the dialog and fire the existing toast immediately; do not hold the dialog open or add custom toast-icon plumbing |
+| Error, retry, or unmount | Cancel pending timers and animations immediately; never show a stale check |
+| `prefers-reduced-motion: reduce` | Show a static gear while pending and skip timed reveals entirely |
 
 #### [MODIFY] [useSpinner.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/useSpinner.ts)
 
-- Make the reveal a synchronous visual trigger. Return the TanStack Query 5.105.3 result immediately after `mutateAsync` resolves and propagate rejection unchanged. Keep `isPending` tied to the request.
-- Track a request generation and target identity. Reset on retry, organization change, form change or unmount. Clear timers on cleanup and ignore obsolete completions.
-- Expose visual state separately from content readiness. Start the threshold only on an actual pending transition. Skip success on disabled queries, redirects and background refetches with cached content.
-- Use the reduced-motion preference in the timing logic as well as the styles. No timer should defer an application callback.
+- Remove `useLoadingPhase`; read queries, layouts, and route boundaries should render `<IpesSpinner />` directly while loading and switch to content immediately on settle.
+- Replace the blocking `async reveal()` in `useSuccessReveal` with a synchronous `trigger()` that sets `success` to `true`, schedules a single `setTimeout` (`revealMs = 500`) to clear it, clears any prior timer on re-trigger or unmount, and no-ops when `window.matchMedia('(prefers-reduced-motion: reduce)').matches` is true.
+- Update `useSpinnerMutation` so `mutateAsync` returns the underlying TanStack Query result immediately and propagates rejections unchanged. Keep `isPending` equal to `mutation.isPending` (not `mutation.isPending || success`) so buttons stay unlocked after settle, and call `trigger()` as a non-blocking side effect on success.
 
 #### [MODIFY] [IpesSpinner.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/ui/IpesSpinner.tsx)
 
-Keep the original SVG paths and independent mask IDs. Cancel settling on restart and unmount. Fall back to a stationary check when motion is disabled or the browser lacks animation support. Keep inline icons decorative and announce one text status per operation.
+- Retain the original SVG paths and independent `useId()` gradient/mask IDs.
+- Keep the smooth 140 ms Web Animations settle when `element.getAnimations()` is available, cancelling on restart or unmount, and skip WAAPI settling when `prefers-reduced-motion: reduce` is active.
 
 #### [MODIFY] [IpesSpinner.css](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/ui/IpesSpinner.css)
 
-Retain the existing motion and reduced-motion styles. Ensure the success gear stops even without Web Animations. Position any transient page feedback outside the content flow with pointer events disabled.
+- Retain existing keyframes and `@media (prefers-reduced-motion: reduce)` rules.
+- Add `[data-ipes-spinner="success"] .ipes-gear { animation: none; }` so the gear stops cleanly even in environments without Web Animations support.
 
-### 2. Protect edits and action identity
+### 2. Remove blocking delays and fix mutation state bugs
 
 #### [MODIFY] [FormBuilder.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/pages/admin/FormBuilder.tsx)
 
-1. Capture organization, form ID and local edit revision at save time. Increment the revision on edits, adds, deletes and reordering.
-2. Apply returned questions immediately only when the target and revision still match. Preserve newer work, including unsaved questions, when they differ. Reconcile server-assigned IDs using stable identifiers where available. If identity is ambiguous, retain the draft and require reconciliation before resubmission.
-3. Check cache-driven synchronization as well as direct state setters. Ignore late responses after switching forms. Show activation success only after both question sync and activation succeed.
-4. Key rule deletion feedback by rule ID. Concurrent requests must never move a check to another row. Keep existing validation, warnings and lock rules.
+1. Remove the `useLoadingPhase` wrapper on `formsLoading`; render `<IpesSpinner className="w-8 h-8" />` directly while `formsLoading` is true.
+2. Guard `setLocalQuestions(synced.questions)` in `performSaveDraft` and `performActivateForm` with a lightweight form-ID and local-edit-version check (or disable question inputs while `isSavingDraft`) so a late save response cannot overwrite edits made mid-flight or after switching forms. Do not build a complex ID-reconciliation workflow.
+3. Replace the single `deletingRuleId: number | null` state and shared `deleteRuleMutation.success` check with a per-rule `deletingRuleIds: Set<number>` (using the raw `useDeleteRule()` mutation) so deleting two rules concurrently never flashes a checkmark on the still-pending row or clears its spinner early.
 
 #### [MODIFY] [ProfileEditorDialog.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/ProfileEditorDialog.tsx)
 
-Reset the submitted profile, release the preview and report success immediately. Guard against closing a newly reopened editor when an earlier request resolves.
+- Remove `await profileFeedback.reveal()` from `handleSave`'s `onSuccess` so `toast.success(...)`, `setIsEditing(false)`, `setPreview(undefined)`, and `reset(...)` run immediately (`changeOpen` already prevents closing while `isPending` is true).
+- Replace `useLoadingPhase(open && isUserLoading, ...)` with plain `isUserLoading || !user` rendering `<IpesSpinner className="w-8 h-8" />`.
 
 #### [MODIFY] [AuditLog.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/pages/admin/AuditLog.tsx)
 
-Clear the export lock and notify the user immediately after the download is initiated. Skip the check on failed response or blob handling.
+- Replace `await exportFeedback.reveal()` with synchronous `exportFeedback.trigger()` so `toast.success(...)` fires and `isExporting` clears immediately after initiating the CSV download (`api.get` and `response.blob()` already reject into `catch` before feedback runs).
+- Replace `useLoadingPhase` with plain `isLoading` rendering `<IpesSpinner className="h-8 w-8" />`.
 
 #### [MODIFY] [AdminAccomplishments.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/pages/admin/AdminAccomplishments.tsx)
 
-Bind verification and rejection to the selected record and action. Preserve notes on failure. Close the successful dialog immediately and use its existing success notification for the check if the button unmounts.
+- Replace `useLoadingPhase` with plain `isLoading` rendering `<IpesSpinner className="w-6 h-6 mx-auto" />`.
+- With `useSpinnerMutation` no longer blocking, `handleVerify` closes the dialog and triggers the existing success toast immediately while retaining `verifyAccomplishment.isPending` duplicate-submit protection and preserving notes on error.
 
 #### [MODIFY] [Accomplishments.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/pages/officer/Accomplishments.tsx)
 
-Apply the same rule for create, update and resubmit. Keep errors and inputs visible on failure. Confirm notification support before adding an icon and avoid duplicate announcements.
+- Replace `useLoadingPhase` with plain `isLoading` rendering `<IpesSpinner className="w-8 h-8" />`.
+- Dialogs close and fire the existing toast immediately on create/update success while keeping inputs and error messages intact on failure.
 
-### 3. Coordinate code loading and page data
+### 3. Remove chained route and layout holds
 
 #### [MODIFY] [RouteLoading.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/RouteLoading.tsx)
 
-Use a delayed loading-only Suspense fallback. Remove the hidden content wrapper and the success timer on fallback cleanup. Mount resolved children immediately and retain navigation during nested loads.
+- Restore a simple loading-only `<RouteLoading />` fallback component rendering `<IpesSpinner className="w-9 h-9" />` and `"Loading page…"`. Remove `RouteBoundary`, `PendingRoute`, the `display: none` wrapper, and the `"Page loaded"` timer.
+
+#### [MODIFY] [App.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/App.tsx)
+
+#### [MODIFY] [AuthLayout.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/layout/AuthLayout.tsx)
+
+- Replace `<RouteBoundary>` with `<Suspense fallback={<RouteLoading />}>`.
 
 #### [MODIFY] [AdminLayout.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/layout/AdminLayout.tsx)
 
 #### [MODIFY] [OfficerLayout.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/layout/OfficerLayout.tsx)
 
-Show loading feedback during user lookup. Hand off to the page as soon as membership is validated. Avoid a separate intermediate success announcement and let redirects proceed immediately.
+- Replace `<RouteBoundary>` around `<Outlet />` with `<Suspense fallback={<RouteLoading />}>`.
+- Replace `useLoadingPhase` with plain `isLoading` rendering `<IpesSpinner className="w-8 h-8" />` so confirmed renders and `<Navigate>` redirects proceed immediately.
 
 #### [MODIFY] [Analytics.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/pages/admin/Analytics.tsx)
 
 #### [MODIFY] [Results.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/pages/officer/Results.tsx)
 
-Include the selected form and organization in the operation identity. Require explicit success from all enabled queries for the current selection. Use a single nonblocking feedback slot for each page. Apply this pattern to the form list, audit history, profile and both accomplishment lists above.
+- Replace `useLoadingPhase` with plain `isLoading` rendering `<IpesSpinner className="w-8 h-8" />`.
 
-### 4. Regression coverage
-
-#### [NEW] [spinner-mutations.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/spinner-mutations.test.tsx)
-
-Use deferred promises and Vitest 5.1.0 fake timers. Assert that the caller receives the result before advancing the reveal clock. Cover a second edit during save, a form switch, repeated rule deletions, rejection, retry and teardown. Verify that earlier timers cannot clear a newer status.
+### 4. Focused regression coverage
 
 #### [MODIFY] [IpesSpinner.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/IpesSpinner.test.tsx)
 
-Cover the threshold boundary, cached data, reduced motion, absent animation APIs, interrupted reveals and independent SVG IDs. Verify that content is usable throughout the check.
+- Replace `useLoadingPhase` tests with unit tests for `IpesSpinner`, `useSuccessReveal`, and `useSpinnerMutation` using Vitest `5.1.0` fake timers:
+  - Loading gear vs. success checkmark rendering and independent SVG gradient/mask IDs.
+  - `useSpinnerMutation` returns the resolved result immediately before advancing timers and propagates rejections without setting `success`.
+  - Timer cleanup on unmount and re-trigger, reduced-motion skip, and CSS stop attribute when `getAnimations` is absent.
+
+#### [NEW] [form-builder-spinner.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/form-builder-spinner.test.tsx)
+
+- Cover two real regressions with deferred promises:
+  1. Draft save resolves without a 500 ms wait and does not overwrite edits made during save or after switching forms.
+  2. Deleting two assignment rules concurrently tracks each row independently without flashing a checkmark on the still-pending row.
 
 #### [MODIFY] [route-loading.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/route-loading.test.tsx)
 
-Resolve a lazy module before its data. Assert a subsequent API failure produces no success state. Cover nested navigation and fast routes. Replace the extended timeout with deterministic control of pending work.
+- Remove the extended `{ timeout: 2500 }` workaround added in `9b0cc63` and verify that resolved lazy routes mount immediately without a `"Page loaded"` delay while preserving admin navigation.
 
 #### [MODIFY] [accomplishment-review-notes-reset.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/accomplishment-review-notes-reset.test.tsx)
 
-Check pending duplicate protection, immediate successful closure, one confirmation and preserved notes after failure. Remove the expectation that a completed dialog stays disabled for the animation.
+- Restore immediate dialog closure assertions (`expect(screen.queryByRole('dialog')).not.toBeInTheDocument()`) after `Verify` resolves, while keeping pending duplicate-submit protection and note retention after failure.
 
 #### [MODIFY] [admin-audit.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/admin-audit.test.tsx)
 
-Advance the threshold explicitly before asserting spinner visibility. Test export success, failure and rapid retries.
+- Keep `[data-ipes-spinner="loading"]` coverage for `isLoading` and verify CSV export clears `isExporting` and shows the toast immediately without a 500 ms delay.
 
 ## Verification Plan
 
 ### Automated Tests
 
-- From the frontend directory run `npm run test -- --run spinner-mutations IpesSpinner route-loading accomplishment-review-notes-reset admin-audit`. Demonstrate the timing regression before the fix and verify it passes afterward.
-- Run `npm run test -- --run`, `npm run lint`, `npm run build` and `npx --no-install tsc --noEmit -p tsconfig.app.json`. Compare compiler diagnostics with the parent commit. Require zero new errors and zero total once the separate TypeScript plan lands.
-- From the repository root, run `docker compose --env-file backend/test.env.example -f compose.test.yml up -d --wait`. In PowerShell, switch to the backend directory, activate the virtual environment with `. .\\.venv\\Scripts\\Activate.ps1`, then run `python manage.py test`. Use only the isolated PostgreSQL service.
+- From `frontend/`, run targeted tests:
+  ```powershell
+  npm run test -- --run IpesSpinner form-builder-spinner route-loading accomplishment-review-notes-reset admin-audit
+  ```
+- From `frontend/`, run the full frontend checks:
+  ```powershell
+  npm run test -- --run
+  npm run lint
+  npm run build
+  npx --no-install tsc --noEmit -p tsconfig.app.json
+  ```
+  Confirm zero new TypeScript diagnostics compared to `9b0cc63` (and zero total once the companion TypeScript plan lands).
+- Before opening a PR (per `AGENTS.md`), run the backend suite against the isolated PostgreSQL test service from the repository root (`docker compose --env-file backend/test.env.example -f compose.test.yml up -d --wait`, then `python manage.py test` in `backend/` with `.venv` activated).
 
 ### Manual Verification
 
-1. Run `npm run dev` in the frontend directory. Throttle requests, save a draft, immediately edit another question, then switch forms. Confirm no lost edits or stale success. Save again and reload to check for duplicate questions.
-2. Navigate to Analytics with a slow API and a fast route module. Verify one visible wait and no premature check. Repeat with a failed request, cached data and a different organization.
-3. Submit a profile change and review an accomplishment. Double-click while pending, verify one request, then check that successful feedback never holds focus in a closed dialog.
-4. Enable reduced motion and repeat with keyboard navigation. Verify no forced delay, focus loss, spinning or duplicate screen-reader announcements.
+1. Run `npm run dev` in `frontend/`. Throttle network requests, navigate between Admin Dashboard, Analytics, and Audit Log, and confirm a single gear spinner during loads with no `"Page loaded"` delay or chained checkmarks.
+2. In Form Builder, save a draft (confirm immediate toast and inline `"Saved"` check without blocking), edit a question while a slow save is in flight, and delete two rules back-to-back to verify row-isolated spinners.
+3. Verify an accomplishment and save a profile edit; confirm immediate dialog close / edit-mode exit and toast notification, then repeat with `prefers-reduced-motion: reduce` enabled to confirm static gear and zero timed hold.
