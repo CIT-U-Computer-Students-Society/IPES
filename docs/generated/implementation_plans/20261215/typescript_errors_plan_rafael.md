@@ -2,92 +2,104 @@
 
 ## Goal / Executive Summary
 
-Resolve the 24 diagnostics reported by TypeScript 6.0.3 across ten test files at commit `9b0cc63`. The same errors predate the spinner. Vite 8.3.5 builds and Vitest 5.1.0 runs the tests without checking every assignment. Add a separate compiler check to pull request validation once the baseline is clean.
+Resolve the 24 pre-existing diagnostics reported by TypeScript `6.0.3` across **nine test files** at commit `9b0cc63` (zero errors exist in production application code). All 24 errors predate the spinner work and have no runtime impact because Vite `8.3.5` builds and Vitest `5.1.0` runs tests without running `tsc`. Clean up the test/type baseline in a dedicated, low-risk PR and add an explicit `typecheck` step to pull request validation so test and hook types cannot silently drift again.
 
 | Diagnostic | Count | Resolution |
 | --- | ---: | --- |
-| TS2322 | 12 | Remove obsolete theme props |
-| TS2353 | 7 | Match the organization field in portfolio responses |
-| TS2741 | 3 | Supply realistic membership ranks |
-| TS2556 | 1 | Forward the typed audit hook arguments |
-| TS2740 | 1 | Complete the draft form fixture |
+| `TS2322` | 12 | Remove obsolete `defaultTheme` prop on `<ThemeProvider>` |
+| `TS2353` | 7 | Add `organization_id` to the `Accomplishment` read model to match Django list/detail responses |
+| `TS2741` | 3 | Supply `position_rank` on mock `Membership` records |
+| `TS2556` | 1 | Forward typed `Parameters<typeof useRecentAuditLogs>` arguments in the audit hook spy |
+| `TS2740` | 1 | Complete the `EvaluationForm` draft fixture in the reducer test |
 
 ## Critical Items
 
 > [!IMPORTANT]
-> Keep the existing compiler settings and test inclusion. Preserve organization scoping and server ownership of organization IDs. Avoid type assertions, ignored diagnostics and optional fields added solely to make fixtures compile.
+> Keep the existing compiler settings in [tsconfig.app.json](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/tsconfig.app.json) and test inclusion intact. Preserve organization scoping and server ownership of `organization_id`. Avoid type assertions, `@ts-expect-error`, or making fields optional solely to appease fixtures.
 
 > [!WARNING]
-> The new CI step will fail PRs with application or test type errors. Land it with the fixes and confirm a clean run before enabling it on shared branches.
+> The new CI step will fail PRs with application or test type errors. Land it together with the fixes in this PR and confirm a clean CI run before merging.
 
 ## Proposed Changes
 
-### 1. Reconcile read models with the API
+### 1. Reconcile portfolio read and mutation types with the API
 
 #### [MODIFY] [usePortfolio.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/usePortfolio.ts)
 
-Compare list, detail and mutation responses with the Django [serializers.py](file:///D:/_src/PyCharm%20Projects/IPES/IPES/backend/apps/portfolio/serializers.py) and the actual view responses. Declare numeric `organization_id` on the full Accomplishment read model. If a mutation returns a smaller payload, type it separately. Keep create and update inputs unchanged. Recheck all consumers after tightening the read type.
+Compare the frontend types against [serializers.py](file:///D:/_src/PyCharm%20Projects/IPES/IPES/backend/apps/portfolio/serializers.py) and [accomplishments.py](file:///D:/_src/PyCharm%20Projects/IPES/IPES/backend/apps/portfolio/views/accomplishments.py):
+- `AccomplishmentSerializer` (detail/verify) and `AccomplishmentListSerializer` (list/my/pending/by_type) return numeric `organization_id`. Add `organization_id: number` to the `Accomplishment` read interface.
+- `AccomplishmentCreateSerializer` returns `['id', 'title', 'description', 'type', 'date_completed', 'proof_link']` (no `organization_id`), and `AccomplishmentUpdateSerializer` returns `['title', 'description', 'type', 'date_completed', 'proof_link']` (no `id` or `organization_id`). Type `useCreateAccomplishment` and `useUpdateAccomplishment` return payloads accordingly instead of falsely claiming a full `Accomplishment`.
+- Keep `AccomplishmentCreate` and update request inputs unchanged, and verify all consumers compile cleanly.
 
-### 2. Repair the ten affected tests
+### 2. Repair the nine affected test files
 
-Use the children-only API in [theme-provider.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/theme-provider.tsx). Preserve each test's assertions and use the following line numbers as starting points on the feature commit.
+Use the children-only `<ThemeProvider>` API in [theme-provider.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/theme-provider.tsx). Preserve each test's assertions; line numbers below reflect commit `9b0cc63`.
 
 #### [MODIFY] [accomplishment-review-notes-reset.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/accomplishment-review-notes-reset.test.tsx)
 
-Remove `defaultTheme` at 86. Verify both organization IDs at 52 and 64 against the corrected read type.
+Remove `defaultTheme` at line 86. Confirm the `organization_id` fields at lines 52 and 64 type-check cleanly against the updated `Accomplishment` read model.
 
 #### [MODIFY] [accomplishment-verification-comments.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/accomplishment-verification-comments.test.tsx)
 
-Remove the prop at 90, 130 and 180. Retain the organization IDs at 77, 118 and 156.
+Remove `defaultTheme` at lines 90, 130, and 180. Retain `organization_id` at lines 77, 118, and 156.
 
 #### [MODIFY] [portfolio-error-state.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/portfolio-error-state.test.tsx)
 
-Remove the prop at 114, 140, 157, 193, 215 and 232. Confirm the fixture at 86 represents an organization-scoped response.
+Remove `defaultTheme` at lines 114, 140, 157, 193, 215, and 232. Retain `organization_id` in the fixture at line 86.
 
 #### [MODIFY] [evaluations-queue.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/evaluations-queue.test.tsx)
 
-Remove the stale prop at 46 and preserve the queue and router providers.
+Remove `defaultTheme` at line 46 while preserving the queue and router providers.
 
 #### [MODIFY] [settings-email-precedence.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/settings-email-precedence.test.tsx)
 
-Remove the stale prop at 48. Keep the email precedence assertions intact.
+Remove `defaultTheme` at line 48 while keeping the email precedence assertions intact.
 
 #### [MODIFY] [state-machine-hardening.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/state-machine-hardening.test.tsx)
 
-Verify the organization ID at 168 against the updated read model and preserve the reducer scenario. Leave correctly typed fixtures unchanged if the model fix clears the error.
+Confirm `organization_id` at line 168 passes once `Accomplishment` includes it; leave the fixture unchanged if the interface update clears the diagnostic.
 
 #### [MODIFY] [admin-users.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/admin-users.test.tsx)
 
-Supply `position_rank` in the three membership records at 86, 150 and 161. Use the position hierarchy in [useUsers.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/useUsers.ts) and check the intended primary membership still wins. Locate records by ID if concurrent edits shift the lines.
+Supply `position_rank` in the three mock `Membership` records at lines 86, 150, and 161 (locate by membership ID `102`/`103` if concurrent branch edits shift line numbers). Use realistic ranks matching `resolveOrgPrimaryMembership` in [useUsers.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/useUsers.ts) so the intended primary membership still wins.
 
 #### [MODIFY] [admin-dashboard.test.tsx](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/admin-dashboard.test.tsx)
 
-At line 10, type the spy and forwarding function with `Parameters<typeof useRecentAuditLogs>` from [useAudit.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/useAudit.ts). Verify organization ID and limit reach the spy. Keep the return value appropriate for the dashboard.
+At line 10, type the forwarding wrapper and spy with `Parameters<typeof useRecentAuditLogs>` from [useAudit.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/useAudit.ts) so organization ID and limit arguments forward cleanly.
 
 #### [MODIFY] [state-machine-reducers.test.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/components/__tests__/state-machine-reducers.test.ts)
 
-Complete the draft at 65 with description, start and end dates, creator ID, and created and updated timestamps. Use deterministic dates and validate the literal with `satisfies EvaluationForm` against [types.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/evaluations/types.ts).
+Complete the draft `EvaluationForm` fixture at line 65 with `description`, `start_date`, `end_date`, `created_by`, `created_at`, and `updated_at` using deterministic values, validated against [types.ts](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/src/hooks/evaluations/types.ts).
 
-### 3. Prevent recurrence
+### 3. Prevent recurrence in CI
 
 #### [MODIFY] [package.json](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/package.json)
 
-Add `"typecheck": "tsc --noEmit -p tsconfig.app.json"` using the installed compiler and [tsconfig.app.json](file:///D:/_src/PyCharm%20Projects/IPES/IPES/frontend/tsconfig.app.json). Keep the separate end-to-end type check.
+Add `"typecheck": "tsc --noEmit -p tsconfig.app.json"` alongside the existing `"test:e2e:types"` script.
 
 #### [MODIFY] [pr-validate.yml](file:///D:/_src/PyCharm%20Projects/IPES/IPES/.github/workflows/pr-validate.yml)
 
-Run `npm run typecheck` in the frontend job after dependency installation and before the build. Keep lint, coverage and harness checks. No new dependency or backend migration is required.
+Add a `Typecheck frontend` step running `npm run typecheck` in the `validate-node` job after `npm ci` and before `npm run build`. Keep existing lint, coverage, and harness steps unchanged.
 
 ## Verification Plan
 
 ### Automated Tests
 
-1. From the frontend directory run `npx --no-install tsc --noEmit -p tsconfig.app.json` before editing. Record the five counts above. Repeat after each group and investigate newly exposed errors.
-2. Run `npm run typecheck`, `npm run lint`, `npm run test -- --run` and `npm run build`. Require zero TypeScript errors and a passing full suite. Check the changed tests still exercise the same behavior.
-3. From the repository root, run `docker compose --env-file backend/test.env.example -f compose.test.yml up -d --wait`. In PowerShell, switch to the backend directory, activate the virtual environment with `. .\\.venv\\Scripts\\Activate.ps1`, then run `python manage.py test`. Use only the isolated PostgreSQL service.
+1. From `frontend/`, confirm the baseline count before editing and zero errors afterward:
+   ```powershell
+   npx --no-install tsc --noEmit -p tsconfig.app.json
+   ```
+2. From `frontend/`, run the full frontend verification suite:
+   ```powershell
+   npm run typecheck
+   npm run lint
+   npm run test -- --run
+   npm run build
+   ```
+   Require zero TypeScript errors and all existing tests passing without weakened assertions.
+3. No backend or runtime JS files change in this plan; run the backend test suite (`python manage.py test` against the isolated PostgreSQL test service) only as part of the standard pre-PR check required by `AGENTS.md`.
 
 ### Manual Verification
 
-- Run `npm run dev` in the frontend directory. Check the admin user list with multiple memberships and compare primary positions with their ranks.
-- Inspect admin and member accomplishment responses in the browser. Confirm the organization field matches the selected organization and create/edit payloads are unchanged.
-- On a validation PR, confirm a distinct successful compiler step appears before the build. A local temporary invalid assignment should fail that command. Remove it and rerun before publishing.
+- Locally introduce a temporary invalid type assignment in a test or hook file, confirm `npm run typecheck` fails with a non-zero exit code, then revert it and rerun.
+- On the opened PR, verify that the new `Typecheck frontend` step appears and passes before `Build frontend` in the `PR Validation` workflow.
