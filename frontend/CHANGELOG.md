@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.0...web-v4.2.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **frontend:** render unassigned membership role without null labels ([c9cd3ce](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c9cd3ced8c2b37c4f593e8a875ad3d49ce29ba0d))
+
 ## [4.2.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.1.0...web-v4.2.0) (2026-12-15)
 
 
