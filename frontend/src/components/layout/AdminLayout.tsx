@@ -1,7 +1,6 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
-import { useLoadingPhase } from "@/hooks/useSpinner";
-import { RouteBoundary } from "@/components/RouteLoading";
-import { useState } from "react";
+import { RouteLoading } from "@/components/RouteLoading";
+import { Suspense, useState } from "react";
 import { Link, useLocation, Outlet, Navigate } from "react-router-dom";
 import { resolveOrgPrimaryMembership, useCurrentUser, useLogout } from "@/hooks/useUsers";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
@@ -69,11 +68,10 @@ const AdminLayout = () => {
   const pendingJoinCount = analyticsSummary?.pending_join_requests ?? 0;
   const pendingAccomplishmentCount = analyticsSummary?.pending_accomplishments ?? 0;
 
-  const phase = useLoadingPhase(isLoading, isConfirmedAdmin);
-  if (phase) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <IpesSpinner success={phase === "success"} className="w-8 h-8" />
+        <IpesSpinner className="w-8 h-8" />
       </div>
     );
   }
@@ -290,9 +288,9 @@ const AdminLayout = () => {
 
         {/* Page content */}
         <main className="flex-1 p-4 lg:p-6 overflow-auto">
-          <RouteBoundary>
+          <Suspense fallback={<RouteLoading />}>
             <Outlet />
-          </RouteBoundary>
+          </Suspense>
         </main>
       </div>
     </div>

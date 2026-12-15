@@ -1,5 +1,5 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
-import { useLoadingPhase, useSuccessReveal } from "@/hooks/useSpinner";
+import { useSuccessReveal } from "@/hooks/useSpinner";
 import { useState } from "react";
 import { useDebouncedValue } from "@mantine/hooks";
 import {
@@ -104,6 +104,7 @@ const AuditLog = () => {
 
 
   const handleExport = async () => {
+    exportFeedback.reset();
     setIsExporting(true);
     try {
       const params = new URLSearchParams();
@@ -122,7 +123,7 @@ const AuditLog = () => {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      await exportFeedback.reveal();
+      exportFeedback.trigger();
       toast.success("Export Successful", {
         description: "Your audit log CSV has been downloaded.",
       });
@@ -161,11 +162,10 @@ const AuditLog = () => {
   const creationCount = auditStats?.creations ?? logs.filter((l) => l.action.includes('create')).length;
   const activeUsersCount = auditStats?.active_users ?? new Set(logs.map((l) => l.user_id)).size;
 
-  const phase = useLoadingPhase(isLoading, !isError && !!pageData);
-  if (phase) {
+  if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <IpesSpinner success={phase === "success"} className="h-8 w-8" />
+        <IpesSpinner className="h-8 w-8" />
       </div>
     );
   }
@@ -209,7 +209,7 @@ const AuditLog = () => {
           onClick={handleExport}
           disabled={isExporting}
         >
-          {isExporting ? (
+          {isExporting || exportFeedback.success ? (
             <IpesSpinner inline success={exportFeedback.success} className="w-4 h-4" />
           ) : (
             <Download className="w-4 h-4 mr-2" />

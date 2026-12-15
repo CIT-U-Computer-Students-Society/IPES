@@ -1,5 +1,4 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
-import { useLoadingPhase } from "@/hooks/useSpinner";
 import { useState } from "react";
 import {
   BarChart3,
@@ -189,7 +188,6 @@ const AdminAnalytics = () => {
   };
 
   const isLoading = isLoadingForms || isLoadingAnalytics;
-  const phase = useLoadingPhase(isLoading, !isFormsError && !isAnalyticsError);
 
   return (
     <div className="space-y-6">
@@ -239,10 +237,10 @@ const AdminAnalytics = () => {
         </div>
       </div>
 
-      {phase ? (
+      {isLoading ? (
         <div className="flex flex-col items-center justify-center p-12 h-64 border rounded-lg bg-card text-card-foreground shadow-sm">
-          <IpesSpinner success={phase === "success"} className="w-8 h-8 mb-4" />
-          <p className="text-muted-foreground">{phase === "success" ? "Analytics loaded" : "Loading analytics data..."}</p>
+          <IpesSpinner className="w-8 h-8 mb-4" />
+          <p className="text-muted-foreground">Loading analytics data...</p>
         </div>
       ) : isFormsError || isAnalyticsError ? (
         <div className="flex flex-col items-center justify-center p-12 h-64 border border-destructive/50 rounded-lg bg-card text-center space-y-4 shadow-sm">

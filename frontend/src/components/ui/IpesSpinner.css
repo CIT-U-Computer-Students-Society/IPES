@@ -3,6 +3,10 @@
   animation: ipes-spin 1.6s linear infinite;
 }
 
+.ipes-gear--stopped {
+  animation: none;
+}
+
 .ipes-check {
   animation: ipes-reveal 260ms 140ms ease-out both;
 }

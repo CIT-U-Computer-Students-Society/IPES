@@ -1,5 +1,5 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
-import { useLoadingPhase, useSpinnerMutation } from "@/hooks/useSpinner";
+import { useSpinnerMutation } from "@/hooks/useSpinner";
 import { ProofLink } from "@/components/ProofLink";
 import { useState } from "react";
 import { Trophy, Plus, ExternalLink, Clock, CheckCircle2, XCircle, Pencil, AlertCircle, RotateCcw, Search } from "lucide-react";
@@ -72,7 +72,6 @@ const OfficerAccomplishments = () => {
     error,
     refetch,
   } = useMyAccomplishments();
-  const phase = useLoadingPhase(isLoading, !isError);
   const createAccomplishment = useSpinnerMutation(useCreateAccomplishment());
   const updateAccomplishment = useSpinnerMutation(useUpdateAccomplishment());
   const toast = ({ title, description, variant }: { title: string; description?: string; variant?: string }) => {
@@ -445,9 +444,9 @@ const OfficerAccomplishments = () => {
           </div>
         )}
         <div className="divide-y divide-border">
-          {phase ? (
+          {isLoading ? (
             <div className="p-8 flex justify-center text-muted-foreground">
-              <IpesSpinner success={phase === "success"} className="w-8 h-8" />
+              <IpesSpinner className="w-8 h-8" />
             </div>
           ) : isError && accomplishments.length === 0 ? (
             <div className="p-8 text-center flex flex-col items-center justify-center space-y-3">
