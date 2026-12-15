@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { RouteLoading } from "./components/RouteLoading";
+import { lazy } from "react";
+import { RouteBoundary } from "./components/RouteLoading";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -49,7 +49,7 @@ const App = () => (
       <OrganizationProvider>
         <Notifications position="top-right" zIndex={1000} />
         <BrowserRouter>
-          <Suspense fallback={<RouteLoading />}>
+          <RouteBoundary>
             <Routes>
               <Route path="/" element={<Index />} />
 
@@ -92,7 +92,7 @@ const App = () => (
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </Suspense>
+          </RouteBoundary>
         </BrowserRouter>
       </OrganizationProvider>
     </QueryClientProvider>

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, waitForElementToBeRemoved, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminAccomplishments from '@/pages/admin/AdminAccomplishments';
@@ -128,7 +128,9 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
 
     const verifyButton = screen.getByRole('button', { name: /verify/i });
     await act(async () => { fireEvent.click(verifyButton); });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(verifyButton).toBeDisabled();
+    expect(verifyButton.querySelector('[data-ipes-spinner="success"]')).toBeInTheDocument();
+    await waitForElementToBeRemoved(screen.getByRole('dialog'));
 
     // 7. Verify mutation was called with item B id and empty comments
     expect(mockMutateAsync).toHaveBeenCalledWith({
@@ -182,6 +184,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     await act(async () => { fireEvent.click(rejectButton); });
     expect(mockMutateAsync).toHaveBeenCalled();
     expect(textarea).toBeInTheDocument();
+    expect(rejectButton.querySelector('[data-ipes-spinner]')).toBeNull();
 
     // Dialog remains open and notes are retained for retry
     expect(textarea.value).toBe('Detailed rejection notes to retry');
@@ -201,7 +204,9 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
 
     const verifyButton = screen.getByRole('button', { name: /verify/i });
     await act(async () => { fireEvent.click(verifyButton); });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(verifyButton).toBeDisabled();
+    expect(verifyButton.querySelector('[data-ipes-spinner="success"]')).toBeInTheDocument();
+    await waitForElementToBeRemoved(screen.getByRole('dialog'));
 
     expect(mockMutateAsync).toHaveBeenCalledWith({
       id: itemA.id,

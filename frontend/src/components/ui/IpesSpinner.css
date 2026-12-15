@@ -1,0 +1,22 @@
+.ipes-gear {
+  transform-origin: 642.5px 642.5px;
+  animation: ipes-spin 1.6s linear infinite;
+}
+
+.ipes-check {
+  animation: ipes-reveal 260ms 140ms ease-out both;
+}
+
+@keyframes ipes-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ipes-reveal {
+  0% { clip-path: inset(0 100% 0 0); }
+  33% { clip-path: inset(0 62% 0 0); }
+  100% { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipes-gear, .ipes-check { animation: none; }
+}

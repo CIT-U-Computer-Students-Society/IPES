@@ -1,5 +1,7 @@
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
+import { useLoadingPhase } from "@/hooks/useSpinner";
 import { useState } from "react";
-import { BarChart3, TrendingUp, Users, MessageSquare, Loader2 } from "lucide-react";
+import { BarChart3, TrendingUp, Users, MessageSquare } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useMyPerformance } from "@/hooks/useEvaluations";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,10 +12,11 @@ const OfficerResults = () => {
     selectedFormId === "latest" ? undefined : parseInt(selectedFormId)
   );
 
-  if (isLoading) {
+  const phase = useLoadingPhase(isLoading, !error && !!performanceData);
+  if (phase) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <IpesSpinner success={phase === "success"} className="w-8 h-8" />
       </div>
     );
   }
