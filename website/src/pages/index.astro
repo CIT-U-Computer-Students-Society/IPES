@@ -2,6 +2,440 @@
 // index.astro — Official IPES Landing Page & Visual Documentation Portal
 import ThreeDLogo from '../components/ThreeDLogo.astro';
 import '../styles/custom.css';
+
+const IPES_APP_URL = 'https://css-ipes-frontend-8p0d.onrender.com/';
+
+type BadgeColor = 'violet' | 'amber' | 'cyan' | 'emerald';
+
+interface GuideLegendItem {
+  num: number;
+  color: BadgeColor;
+  text: string;
+}
+
+interface GuideMediaTab {
+  id: string;
+  label: string;
+  kind: 'image' | 'video';
+  src: string;
+  alt?: string;
+  poster?: string;
+  caption?: string;
+}
+
+interface GuideStep {
+  id: string;
+  stepTag: string;
+  title: string;
+  description: string;
+  docHref: string;
+  docLabel: string;
+  legend: GuideLegendItem[];
+  media: GuideMediaTab[];
+}
+
+const badgeColors: Record<BadgeColor, string> = {
+  violet: 'bg-[#7c3aed]',
+  amber: 'bg-[#d97706]',
+  cyan: 'bg-[#0891b2]',
+  emerald: 'bg-[#059669]',
+};
+
+const officerGuides: GuideStep[] = [
+  {
+    id: 'officer-1',
+    stepTag: 'OFFICER STEP 1',
+    title: 'Sign In & Select Active Organization',
+    description:
+      'Log in with your institutional CIT-U email at the live IPES portal. If you belong to multiple student bodies, choose your active governance organization to scope all evaluation forms and portfolios.',
+    docHref: '/IPES/officer/getting-started/',
+    docLabel: 'Read Chapter 1 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Enter your institutional email and password credentials, then pick your active organization card (e.g., CIT-U SSG).' },
+      { num: 2, color: 'amber', text: 'Click Sign In to start your session, or use Join / Create Organization on the selector screen.' },
+    ],
+    media: [
+      {
+        id: 'login',
+        label: 'Sign In Screen',
+        kind: 'image',
+        src: '/IPES/images/guides/officer/login.png',
+        alt: 'Real IPES Sign In page with annotated email/password inputs and Sign In button',
+        caption: 'IPES Sign In page (/login)',
+      },
+      {
+        id: 'select-org',
+        label: 'Select Organization',
+        kind: 'image',
+        src: '/IPES/images/guides/officer/select-organization.png',
+        alt: 'Real IPES Select Organization page showing CIT-U Supreme Student Government and Computer Students Society cards',
+        caption: 'Organization Selector (/select-organization)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/officer-login-org.mp4',
+        poster: '/IPES/images/guides/officer/login.png',
+        caption: 'Live walkthrough: Signing in and selecting an active organization',
+      },
+    ],
+  },
+  {
+    id: 'officer-2',
+    stepTag: 'OFFICER STEP 2',
+    title: 'Monitor Task Queue on Officer Dashboard',
+    description:
+      'Track pending evaluations, completed forms, and verified accomplishments at a glance. Jump directly into your assigned peer reviews with the Start or Continue action.',
+    docHref: '/IPES/officer/dashboard/',
+    docLabel: 'Read Chapter 2 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Inspect KPI summary cards for pending evaluations, completed submissions, and verified accomplishments.' },
+      { num: 2, color: 'amber', text: 'Open assigned evaluations directly from your task queue using Start or Continue.' },
+      { num: 3, color: 'cyan', text: 'Navigate between Dashboard, Evaluations, Accomplishments, and Results from the sidebar.' },
+    ],
+    media: [
+      {
+        id: 'dashboard',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/officer/dashboard.png',
+        alt: 'Real IPES Officer Dashboard showing KPI summary cards, pending evaluation queue, and sidebar navigation',
+        caption: 'Officer Dashboard (/member/dashboard)',
+      },
+    ],
+  },
+  {
+    id: 'officer-3',
+    stepTag: 'OFFICER STEP 3',
+    title: 'Log Accomplishments with Verifiable Proof',
+    description:
+      'Record leadership milestones, reports, and deliverables with completion dates and optional Google Drive proof links so administrators can verify your portfolio before results are released.',
+    docHref: '/IPES/officer/accomplishments/',
+    docLabel: 'Read Chapter 3 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Enter the accomplishment Title, Type, and Date Completed.' },
+      { num: 2, color: 'amber', text: 'Add a clear Description and an optional Proof Link (such as a shared Google Drive folder).' },
+      { num: 3, color: 'emerald', text: 'Click Submit to queue your entry for administrator verification.' },
+    ],
+    media: [
+      {
+        id: 'accomplishment-modal',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/officer/accomplishment-modal.png',
+        alt: 'Real IPES Add New Accomplishment dialog showing title, type, date completed, proof link, and Submit button',
+        caption: 'Add New Accomplishment Dialog (/member/accomplishments)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/officer-accomplishments.mp4',
+        poster: '/IPES/images/guides/officer/accomplishment-modal.png',
+        caption: 'Live walkthrough: Adding and submitting an accomplishment with proof link',
+      },
+    ],
+  },
+  {
+    id: 'officer-4',
+    stepTag: 'OFFICER STEP 4',
+    title: 'Answer Likert Rubrics & Constructive Remarks',
+    description:
+      'Review your evaluatee’s profile and verified accomplishments, advance to the rubric, rate objective criteria on a 1–5 Likert scale, add constructive remarks, and confirm final submission.',
+    docHref: '/IPES/officer/evaluations/',
+    docLabel: 'Read Chapter 4 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Select a score on the 1–5 Likert scale for each evaluation criterion.' },
+      { num: 2, color: 'amber', text: 'Write constructive qualitative remarks to support your ratings.' },
+      { num: 3, color: 'emerald', text: 'Use Save Draft to pause progress or click Submit and Confirm Submit to finalize.' },
+    ],
+    media: [
+      {
+        id: 'evaluation-rubric',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/officer/evaluation-rubric.png',
+        alt: 'Real IPES Evaluation Form rubric screen showing 1-5 Likert rating cards, remarks field, and Save Draft / Submit buttons',
+        caption: 'Peer Evaluation Rubric (/member/evaluations/:id)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/officer-evaluation-flow.mp4',
+        poster: '/IPES/images/guides/officer/evaluation-rubric.png',
+        caption: 'Live walkthrough: Reviewing an evaluatee profile, scoring criteria, and confirming submission',
+      },
+    ],
+  },
+  {
+    id: 'officer-5',
+    stepTag: 'OFFICER STEP 5',
+    title: 'Inspect Performance Scorecards & Feedback',
+    description:
+      'Once administrators release the cycle, view your overall performance score, category-level breakdowns, anonymized feedback highlights, and historical performance across cycles.',
+    docHref: '/IPES/officer/results/',
+    docLabel: 'Read Chapter 5 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Review your Overall Performance Score and switch between released evaluation cycles.' },
+      { num: 2, color: 'cyan', text: 'Inspect your Score by Category breakdown across leadership and execution dimensions.' },
+      { num: 3, color: 'amber', text: 'Read anonymized Feedback Highlights and compare your Evaluation History over time.' },
+    ],
+    media: [
+      {
+        id: 'results-scorecard',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/officer/results-scorecard.png',
+        alt: 'Real IPES My Evaluation Results page showing Overall Performance Score, Score by Category, Feedback Highlights, and Evaluation History',
+        caption: 'Officer Performance Results (/member/results)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/officer-results.mp4',
+        poster: '/IPES/images/guides/officer/results-scorecard.png',
+        caption: 'Live walkthrough: Exploring performance scorecards, category breakdowns, and feedback highlights',
+      },
+    ],
+  },
+];
+
+const adminGuides: GuideStep[] = [
+  {
+    id: 'admin-1',
+    stepTag: 'ADMIN STEP 1',
+    title: 'Structure Committees & Rank Hierarchy',
+    description:
+      'Define organizational units, unit types, and ranked positions (Rank 1 = Unit Head), and review incoming join requests. This hierarchy powers automated evaluation routing.',
+    docHref: '/IPES/admin/organization-setup/',
+    docLabel: 'Read Admin Chapter 1 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Use Add Unit, Add Unit Type, and Add Position Type to configure your org structure.' },
+      { num: 2, color: 'amber', text: 'Review and organize committees alongside their ranked position hierarchy.' },
+      { num: 3, color: 'cyan', text: 'Check Pending Requests and open the Join Requests tab to review applicants.' },
+    ],
+    media: [
+      {
+        id: 'organization-setup',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/organization-setup.png',
+        alt: 'Real IPES Organization Structure page showing unit creation actions, committee hierarchy, and Pending Requests tab',
+        caption: 'Organization Structure (/admin/organization)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-org-and-roles.mp4',
+        poster: '/IPES/images/guides/admin/organization-setup.png',
+        caption: 'Live walkthrough: Managing organization units, pending requests, and member roles',
+      },
+    ],
+  },
+  {
+    id: 'admin-2',
+    stepTag: 'ADMIN STEP 2',
+    title: 'Manage Members & Role Permissions',
+    description:
+      'Search the organization directory, inspect each officer’s active unit and position assignments, and grant or update Member and Administrator permissions per organization.',
+    docHref: '/IPES/admin/members-and-roles/',
+    docLabel: 'Read Admin Chapter 2 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Locate a member in the directory and open Manage Roles from their row menu.' },
+      { num: 2, color: 'amber', text: 'Review active unit, position, and permission badges under Current Assignments.' },
+      { num: 3, color: 'emerald', text: 'Under Grant New Role, select Organization Unit and Position, then click Add Role Assignment.' },
+    ],
+    media: [
+      {
+        id: 'members-and-roles',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/members-and-roles.png',
+        alt: 'Real IPES Organization Members page with Manage Roles dialog showing Current Assignments and Grant New Role',
+        caption: 'Members & Role Management (/admin/users)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-org-and-roles.mp4',
+        poster: '/IPES/images/guides/admin/members-and-roles.png',
+        caption: 'Live walkthrough: Navigating from Organization Structure to Manage Roles',
+      },
+    ],
+  },
+  {
+    id: 'admin-3',
+    stepTag: 'ADMIN STEP 3',
+    title: 'Build Evaluation Cycles & Rubrics',
+    description:
+      'Create evaluation forms in Draft mode, add weighted Likert rating questions with custom min/max scales and required toggles, and organize criteria cleanly in the Form Editor.',
+    docHref: '/IPES/admin/form-builder/',
+    docLabel: 'Read Admin Chapter 3 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Add new criteria from the Add Question Types toolbar.' },
+      { num: 2, color: 'amber', text: 'Configure Question Text, Weight, Min/Max Value, and Required Field settings.' },
+      { num: 3, color: 'cyan', text: 'Track cycle lifecycle status and verify your question order in the editor.' },
+    ],
+    media: [
+      {
+        id: 'form-builder',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/form-builder.png',
+        alt: 'Real IPES Form Builder editor showing Add Question Types, question weight and scale inputs, and question list',
+        caption: 'Form Builder & Editor (/admin/forms)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-form-and-rules.mp4',
+        poster: '/IPES/images/guides/admin/form-builder.png',
+        caption: 'Live walkthrough: Editing evaluation questions and configuring assignment rules',
+      },
+    ],
+  },
+  {
+    id: 'admin-4',
+    stepTag: 'ADMIN STEP 4',
+    title: 'Configure Assignment Rules & Generate Pairs',
+    description:
+      'Inside the Form Builder Assignments tab, pair Evaluator and Evaluatee groups by unit or position, exclude self-evaluations, add declarative rules, and generate concrete assignments.',
+    docHref: '/IPES/admin/assignment-rules/',
+    docLabel: 'Read Admin Chapter 4 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Select Evaluator and Evaluatee unit/position filters and toggle Exclude self-evaluation.' },
+      { num: 2, color: 'amber', text: 'Click Add Rule to save the rule into the cycle’s active rule list.' },
+      { num: 3, color: 'cyan', text: 'Run Generate Assignments once active to materialize evaluator–evaluatee pairs.' },
+    ],
+    media: [
+      {
+        id: 'assignment-rules',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/assignment-rules.png',
+        alt: 'Real IPES Form Builder Assignments tab showing Evaluator and Evaluatee rule selectors, Add Rule, and assignment generation controls',
+        caption: 'Form Builder → Assignments Tab (/admin/forms)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-form-and-rules.mp4',
+        poster: '/IPES/images/guides/admin/assignment-rules.png',
+        caption: 'Live walkthrough: Authoring assignment rules inside Form Builder',
+      },
+    ],
+  },
+  {
+    id: 'admin-5',
+    stepTag: 'ADMIN STEP 5',
+    title: 'Verify Accomplishment Proof Links',
+    description:
+      'Open pending portfolio entries in the Review Accomplishment dialog, inspect external documentation links, add reviewer feedback, and verify or reject submissions.',
+    docHref: '/IPES/admin/accomplishment-verification/',
+    docLabel: 'Read Admin Chapter 5 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Inspect the submitted details and click View Documentation to check the proof link.' },
+      { num: 2, color: 'amber', text: 'Enter reviewer remarks (required whenever rejecting an entry for revision).' },
+      { num: 3, color: 'emerald', text: 'Click Verify to approve the achievement or Reject to return it to the officer.' },
+    ],
+    media: [
+      {
+        id: 'accomplishment-review',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/accomplishment-review.png',
+        alt: 'Real IPES Review Accomplishment dialog showing View Documentation link, reviewer comments, and Verify / Reject buttons',
+        caption: 'Review Accomplishment Dialog (/admin/accomplishments)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-verification.mp4',
+        poster: '/IPES/images/guides/admin/accomplishment-review.png',
+        caption: 'Live walkthrough: Reviewing and verifying a pending officer accomplishment',
+      },
+    ],
+  },
+  {
+    id: 'admin-6',
+    stepTag: 'ADMIN STEP 6',
+    title: 'Track Analytics & Release Cycle Results',
+    description:
+      'Monitor real-time participation rates, top performers, and performance by unit on the Analytics dashboard. When ready, release results directly from the active form’s menu in Form Builder.',
+    docHref: '/IPES/admin/cycle-management/',
+    docLabel: 'Read Admin Chapter 6 Instructions',
+    legend: [
+      { num: 1, color: 'cyan', text: 'Monitor live Participation Rate and Overall Score on Analytics, or open Release Results from the active form.' },
+      { num: 2, color: 'violet', text: 'Compare Performance by Unit and Top Performers, and confirm Yes, Release Results when ready.' },
+      { num: 3, color: 'amber', text: 'Switch evaluation cycles or export aggregated analytics reports for documentation.' },
+    ],
+    media: [
+      {
+        id: 'analytics',
+        label: 'Analytics Dashboard',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/analytics-overview.png',
+        alt: 'Real IPES Analytics and Reports dashboard showing Overall Score, Participation Rate, Performance by Unit, Top Performers, and Export control',
+        caption: 'Analytics & Reports (/admin/analytics)',
+      },
+      {
+        id: 'release',
+        label: 'Release Results',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/release-results.png',
+        alt: 'Real IPES Form Builder Release Results confirmation dialog showing Yes, Release Results action',
+        caption: 'Release Results Confirmation (/admin/forms)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-cycle-release-audit.mp4',
+        poster: '/IPES/images/guides/admin/analytics-overview.png',
+        caption: 'Live walkthrough: Monitoring analytics, releasing results, and verifying the audit trail',
+      },
+    ],
+  },
+  {
+    id: 'admin-7',
+    stepTag: 'ADMIN STEP 7',
+    title: 'Inspect the Immutable Audit Trail',
+    description:
+      'Verify governance accountability at any time. Filter append-only system logs by user, action event (such as form publication, verification, or result release), and IP address.',
+    docHref: '/IPES/admin/audit-logs/',
+    docLabel: 'Read Admin Chapter 7 Instructions',
+    legend: [
+      { num: 1, color: 'violet', text: 'Search by user, action name, or IP address, and narrow events with the All Actions dropdown.' },
+      { num: 2, color: 'cyan', text: 'Inspect timestamped, immutable records including actor identity, action code, and IP attribution.' },
+    ],
+    media: [
+      {
+        id: 'audit-logs',
+        label: 'Annotated Screenshot',
+        kind: 'image',
+        src: '/IPES/images/guides/admin/audit-logs.png',
+        alt: 'Real IPES Audit Log page showing search input, All Actions filter, and timestamped audit records table',
+        caption: 'System Audit Log (/admin/audit-log)',
+      },
+      {
+        id: 'video',
+        label: 'Walkthrough Video',
+        kind: 'video',
+        src: '/IPES/videos/guides/admin-cycle-release-audit.mp4',
+        poster: '/IPES/images/guides/admin/audit-logs.png',
+        caption: 'Live walkthrough: Confirming release events inside the immutable audit log',
+      },
+    ],
+  },
+];
 ---
 
 <!DOCTYPE html>
@@ -15,7 +449,7 @@ import '../styles/custom.css';
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  
+
   <script is:inline>
     // Theme initialization matching main IPES app
     const storedTheme = typeof localStorage !== 'undefined' && (localStorage.getItem('starlight-theme') || localStorage.getItem('theme'));
@@ -51,10 +485,10 @@ import '../styles/custom.css';
       <!-- Right Action Triggers -->
       <div class="flex items-center gap-3">
         <!-- Theme Toggle -->
-        <button 
+        <button
           id="theme-toggle-btn"
-          type="button" 
-          aria-label="Toggle theme" 
+          type="button"
+          aria-label="Toggle theme"
           class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
         >
           <!-- Sun Icon (shown in dark mode) -->
@@ -69,7 +503,7 @@ import '../styles/custom.css';
 
         <!-- Launch Portal CTA -->
         <a
-          href="https://ipes.cc/login"
+          href={IPES_APP_URL}
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#293f55] hover:bg-[#1b2a4a] text-white font-semibold text-xs sm:text-sm shadow-sm hover:shadow transition-all"
@@ -84,13 +518,13 @@ import '../styles/custom.css';
   <!-- =========================================================================
        Hero Section (Two-Column Layout with 3D Rotating Logo)
        ========================================================================= -->
-  <section class="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28">
+  <section id="overview" class="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28">
     <!-- Ambient Radial Glows -->
     <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-[#f59e0b]/10 via-[#293f55]/5 to-transparent blur-3xl pointer-events-none"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-        
+
         <!-- Left Column: Copy & Actions -->
         <div class="lg:col-span-6 text-center lg:text-left space-y-6">
           <!-- Main Headline -->
@@ -105,22 +539,22 @@ import '../styles/custom.css';
 
           <!-- Action Buttons -->
           <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-            <a 
-              href="#guides" 
+            <a
+              href={IPES_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#293f55] hover:bg-[#1b2a4a] text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5"
             >
-              <span>Explore User Guides</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              <span>Open IPES Portal</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             </a>
 
             <a
-              href="https://ipes.cc/login"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#guides"
               class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#f59e0b] text-slate-800 dark:text-slate-200 font-semibold text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2"
             >
-              <span>Sign In to IPES</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span>Explore Visual Guides &amp; Videos</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
           </div>
         </div>
@@ -176,7 +610,7 @@ import '../styles/custom.css';
       <!-- The Legacy Way -->
       <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/40 shadow-sm relative overflow-hidden">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 font-bold text-xs mb-6">
-          <span>❌ The Legacy Way (Google Forms &amp; Sheets)</span>
+          <span>The Legacy Way (Google Forms &amp; Sheets)</span>
         </div>
         <ul class="space-y-4 text-sm text-slate-600 dark:text-slate-300">
           <li class="flex items-start gap-3">
@@ -193,11 +627,11 @@ import '../styles/custom.css';
           </li>
           <li class="flex items-start gap-3">
             <span class="text-red-500 font-bold text-base leading-none">✕</span>
-            <span><strong>Exposed Identities:</strong> Evaluator email addresses visible to form owners, discouraging honest, constructive feedback.</span>
+            <span><strong>Exposed Identities:</strong> Evaluator email addresses visible in raw spreadsheets, discouraging honest, constructive feedback.</span>
           </li>
           <li class="flex items-start gap-3">
             <span class="text-red-500 font-bold text-base leading-none">✕</span>
-            <span><strong>Zero Audit Trail:</strong> No immutable proof of when entries were modified, submitted, or released.</span>
+            <span><strong>Zero Audit Trail:</strong> No immutable proof of when entries were modified, verified, or released.</span>
           </li>
         </ul>
       </div>
@@ -205,28 +639,28 @@ import '../styles/custom.css';
       <!-- The IPES Platform -->
       <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border-2 border-[#293f55] dark:border-[#f59e0b] shadow-lg relative overflow-hidden">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#293f55]/10 dark:bg-[#f59e0b]/20 text-[#293f55] dark:text-[#f59e0b] font-bold text-xs mb-6">
-          <span>✨ The IPES Platform (Modern &amp; Automated)</span>
+          <span>The IPES Platform (Modern &amp; Automated)</span>
         </div>
         <ul class="space-y-4 text-sm text-slate-700 dark:text-slate-200">
           <li class="flex items-start gap-3">
             <span class="text-[#10b981] font-bold text-base leading-none">✓</span>
-            <span><strong>Automated Rule Engine:</strong> Declarative assignment rules (Peer-to-Peer, All-to-Head) generate exact evaluator-evaluatee pairs automatically.</span>
+            <span><strong>Automated Rule Engine:</strong> Declarative assignment rules inside Form Builder generate exact evaluator–evaluatee pairs automatically.</span>
           </li>
           <li class="flex items-start gap-3">
             <span class="text-[#10b981] font-bold text-base leading-none">✓</span>
-            <span><strong>Verified Portfolios:</strong> Officers log achievements with verifiable Google Drive proof links, reviewed before scores close.</span>
+            <span><strong>Verified Portfolios:</strong> Officers log achievements with verifiable proof links, reviewed by administrators on an ongoing basis before results are released.</span>
           </li>
           <li class="flex items-start gap-3">
             <span class="text-[#10b981] font-bold text-base leading-none">✓</span>
-            <span><strong>Instant Multi-Axis Analytics:</strong> Real-time radar charts, competency category averages, and statistical percentiles published in one click.</span>
+            <span><strong>Real-Time Cycle Analytics:</strong> Track participation rates, unit breakdowns, category averages, and top performers with one-click result release.</span>
           </li>
           <li class="flex items-start gap-3">
             <span class="text-[#10b981] font-bold text-base leading-none">✓</span>
-            <span><strong>True Confidentiality:</strong> Database-level anonymization decouples evaluator identities from scores and remarks.</span>
+            <span><strong>Anonymized Scorecards:</strong> Officer scorecards aggregate category scores and present peer feedback highlights without exposing evaluator identities.</span>
           </li>
           <li class="flex items-start gap-3">
             <span class="text-[#10b981] font-bold text-base leading-none">✓</span>
-            <span><strong>Immutable Audit Trail:</strong> Append-only security logging records every form edit, role change, and result release with IP attribution.</span>
+            <span><strong>Immutable Audit Trail:</strong> Append-only security logging records form updates, accomplishment verifications, role changes, and result releases with IP attribution.</span>
           </li>
         </ul>
       </div>
@@ -256,7 +690,7 @@ import '../styles/custom.css';
           </div>
           <h4 class="text-base font-bold text-[#0f172a] dark:text-white mb-2 font-['Montserrat',sans-serif]">Dynamic Assignment Rules</h4>
           <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Configure declarative filters (Peer-to-Peer within unit, All-to-Head, Head-to-All) that generate individualized queues instantly.
+            Configure unit and position filters inside Form Builder to generate exact peer, subordinate, and head evaluation pairs in seconds.
           </p>
         </div>
 
@@ -267,7 +701,7 @@ import '../styles/custom.css';
           </div>
           <h4 class="text-base font-bold text-[#0f172a] dark:text-white mb-2 font-['Montserrat',sans-serif]">Accomplishment Portfolio</h4>
           <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Officers log achievements with verifiable Google Drive proof links, audited by admins before scorecards are released.
+            Officers log completed achievements with optional documentation links, reviewed by administrators and visible to peers during evaluation.
           </p>
         </div>
 
@@ -276,9 +710,9 @@ import '../styles/custom.css';
           <div class="w-12 h-12 rounded-xl bg-[#eef4f9] dark:bg-[#1b2a4a] text-[#293f55] dark:text-[#f59e0b] flex items-center justify-center mb-5">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           </div>
-          <h4 class="text-base font-bold text-[#0f172a] dark:text-white mb-2 font-['Montserrat',sans-serif]">Radar Chart Analytics</h4>
+          <h4 class="text-base font-bold text-[#0f172a] dark:text-white mb-2 font-['Montserrat',sans-serif]">Scorecards &amp; Unit Analytics</h4>
           <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Gain multi-axis insights across Leadership, Execution, and Communication with statistical percentile ranking.
+            Review overall scores, category breakdowns, unit completion progress, and historical evaluation trends across cycles.
           </p>
         </div>
 
@@ -289,7 +723,7 @@ import '../styles/custom.css';
           </div>
           <h4 class="text-base font-bold text-[#0f172a] dark:text-white mb-2 font-['Montserrat',sans-serif]">Confidentiality &amp; Audit</h4>
           <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Database-level anonymization protects evaluator honesty, paired with an append-only audit trail logging every admin action.
+            Member scorecards never disclose evaluator identities, while an append-only audit log tracks critical administrative actions.
           </p>
         </div>
       </div>
@@ -311,9 +745,9 @@ import '../styles/custom.css';
       <!-- Step 1 -->
       <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative">
         <div class="w-10 h-10 rounded-full bg-[#f59e0b] text-white font-bold flex items-center justify-center text-sm mb-6">1</div>
-        <h4 class="text-lg font-bold text-[#0f172a] dark:text-white mb-3 font-['Montserrat',sans-serif]">Configure &amp; Assign</h4>
+        <h4 class="text-lg font-bold text-[#0f172a] dark:text-white mb-3 font-['Montserrat',sans-serif]">Draft, Rule &amp; Activate</h4>
         <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Admins define committee units, positions, competency rubrics, and Likert questions. Declarative assignment rules dynamically map evaluators to evaluatees.
+          Admins define units, ranked positions, weighted rubric questions, and assignment rules in Draft mode, then activate the cycle and generate assignments.
         </p>
       </div>
 
@@ -322,227 +756,260 @@ import '../styles/custom.css';
         <div class="w-10 h-10 rounded-full bg-[#293f55] text-white font-bold flex items-center justify-center text-sm mb-6">2</div>
         <h4 class="text-lg font-bold text-[#0f172a] dark:text-white mb-3 font-['Montserrat',sans-serif]">Evaluate &amp; Verify</h4>
         <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Officers answer evaluations on an intuitive 1-5 Likert scale with qualitative remarks, and submit portfolio achievements with Google Drive proof links.
+          Officers inspect peer profiles, submit 1–5 Likert ratings with qualitative remarks, and log accomplishments that administrators review and verify.
         </p>
       </div>
 
       <!-- Step 3 -->
       <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm relative">
         <div class="w-10 h-10 rounded-full bg-[#10b981] text-white font-bold flex items-center justify-center text-sm mb-6">3</div>
-        <h4 class="text-lg font-bold text-[#0f172a] dark:text-white mb-3 font-['Montserrat',sans-serif]">Analyze &amp; Grow</h4>
+        <h4 class="text-lg font-bold text-[#0f172a] dark:text-white mb-3 font-['Montserrat',sans-serif]">Release &amp; Grow</h4>
         <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Admins release the cycle. Officers immediately receive individualized scorecards, multi-axis radar charts, and anonymous peer feedback to foster leadership growth.
+          Admins monitor live participation on Analytics and release results from Form Builder. Officers immediately access their scorecards, category breakdowns, and anonymized feedback.
         </p>
       </div>
     </div>
   </section>
 
   <!-- =========================================================================
-       Visual User Guide Showcase (With Annotated Light Mode Screenshots)
+       Visual User Guide Showcase (Real IPES Screenshots + Walkthrough Videos)
        ========================================================================= -->
   <section id="guides" class="py-20 bg-slate-50/70 dark:bg-slate-900/40 border-t border-slate-200/80 dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center max-w-3xl mx-auto mb-12">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-[#f59e0b] mb-2 font-['Montserrat',sans-serif]">Interactive Visual Manuals</h2>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[#f59e0b] mb-2 font-['Montserrat',sans-serif]">Real App Screenshots &amp; Walkthrough Videos</h2>
         <h3 class="text-3xl sm:text-4xl font-extrabold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">
           How To Use IPES
         </h3>
         <p class="mt-4 text-base text-slate-600 dark:text-slate-300">
-          Step-by-step instructions annotated with directional arrows and numbered action badges matching tldraw visual standards.
+          Every guide below uses real captures from the IPES application with clean numbered callouts and interactive video walkthroughs. Click any screenshot to inspect it full-size.
         </p>
       </div>
 
       <!-- Guide Track Selector Tabs -->
       <div class="flex justify-center mb-10">
         <div class="inline-flex p-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <button id="tab-officer" class="px-6 py-2.5 rounded-lg text-sm font-bold bg-[#293f55] text-white transition-all">
-            Student Officer &amp; Member Track
+          <button id="tab-officer" type="button" class="px-6 py-2.5 rounded-lg text-sm font-bold bg-[#293f55] text-white transition-all cursor-pointer">
+            Student Officer &amp; Member Track (5 Chapters)
           </button>
-          <button id="tab-admin" class="px-6 py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#293f55] transition-all">
-            Organization Administrator Track
+          <button id="tab-admin" type="button" class="px-6 py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#293f55] dark:hover:text-white transition-all cursor-pointer">
+            Organization Administrator Track (7 Chapters)
           </button>
         </div>
       </div>
 
       <!-- Officer Track Content Panel -->
-      <div id="panel-officer" class="space-y-12">
-        <!-- Step 1: Getting Started -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#8b5cf6]/15 text-[#8b5cf6]">OFFICER STEP 1</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Sign In &amp; Select Active Organization</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Log in with your institutional CIT-U email. If you belong to multiple student bodies, choose your active governance organization to scope all evaluation forms and portfolios.
-            </p>
-            <div class="space-y-2 text-xs text-slate-600 dark:text-slate-400">
-              <p><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#8b5cf6] text-white font-bold text-[10px] mr-2">1</span> Enter email and password credentials.</p>
-              <p><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#8b5cf6] text-white font-bold text-[10px] mr-2">2</span> Click Sign In to initiate secure session.</p>
-              <p><span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#f59e0b] text-white font-bold text-[10px] mr-2">3</span> Select active organization card (e.g. CIT-U SSG).</p>
+      <div id="panel-officer" class="space-y-10">
+        {officerGuides.map((guide) => (
+          <article class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="lg:col-span-5 space-y-4">
+              <span class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa]">{guide.stepTag}</span>
+              <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">{guide.title}</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{guide.description}</p>
+              <ul class="space-y-2.5 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 pt-1">
+                {guide.legend.map((item) => (
+                  <li class="flex items-start gap-2.5">
+                    <span class={`inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full ${badgeColors[item.color]} text-white font-bold text-[11px] mt-0.5 shadow-sm`}>
+                      {item.num}
+                    </span>
+                    <span class="leading-snug">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <a href={guide.docHref} class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
+                {guide.docLabel} &rarr;
+              </a>
             </div>
-            <a href="/IPES/officer/getting-started/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Chapter 1 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/officer/login-and-select-org.svg" alt="Sign In and Organization Selection Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
 
-        <!-- Step 2: Dashboard -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#8b5cf6]/15 text-[#8b5cf6]">OFFICER STEP 2</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Monitor Task Queue on Officer Dashboard</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Track pending evaluation counts, verified accomplishment items, and cycle submission deadlines at a glance. Click "Start Form" to begin evaluating assigned peers.
-            </p>
-            <a href="/IPES/officer/dashboard/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Chapter 2 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/officer/dashboard-overview.svg" alt="Officer Dashboard Overview Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
+            <div class="lg:col-span-7 space-y-3" data-media-group={guide.id}>
+              {guide.media.length > 1 && (
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 gap-1" role="tablist">
+                    {guide.media.map((tab, idx) => (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === 0 ? 'true' : 'false'}
+                        data-media-tab={tab.id}
+                        class={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                          idx === 0
+                            ? 'bg-white dark:bg-slate-900 text-[#293f55] dark:text-[#f59e0b] shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-[#293f55] dark:hover:text-white'
+                        }`}
+                      >
+                        {tab.kind === 'video' && (
+                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        )}
+                        <span>{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-        <!-- Step 3: Accomplishments -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#8b5cf6]/15 text-[#8b5cf6]">OFFICER STEP 3</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Log Accomplishments with Verifiable Proof</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Submit leadership milestones, events organized, or deliverables produced with public Google Drive proof links for administrative verification.
-            </p>
-            <a href="/IPES/officer/accomplishments/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Chapter 3 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/officer/accomplishment-form.svg" alt="Accomplishment Submission Modal Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
-
-        <!-- Step 4: Completing Evaluations -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#8b5cf6]/15 text-[#8b5cf6]">OFFICER STEP 4</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Answer Likert Rubrics &amp; Constructive Remarks</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Rate peers across objective competency dimensions on a 5-point Likert scale (1 to 5). Provide candid qualitative feedback aggregated anonymously upon cycle release.
-            </p>
-            <a href="/IPES/officer/evaluations/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Chapter 4 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/officer/evaluation-rubric.svg" alt="Evaluation Rubric Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
-
-        <!-- Step 5: Results -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#8b5cf6]/15 text-[#8b5cf6]">OFFICER STEP 5</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Inspect Radar Scorecards &amp; Feedback</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              When released, view your overall performance index, radar competency vectors, statistical percentile ranking, and anonymized peer feedback comments.
-            </p>
-            <a href="/IPES/officer/results/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Chapter 5 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/officer/results-scorecard.svg" alt="Performance Scorecard Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
+              {guide.media.map((tab, idx) => (
+                <div data-media-panel={tab.id} class={idx === 0 ? '' : 'hidden'}>
+                  {tab.kind === 'image' ? (
+                    <figure class="space-y-2">
+                      <button
+                        type="button"
+                        data-lightbox-src={tab.src}
+                        data-lightbox-alt={tab.alt || guide.title}
+                        data-lightbox-caption={tab.caption || guide.title}
+                        class="group relative block w-full text-left rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-md bg-white cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-[#f59e0b]"
+                        aria-label={`Zoom screenshot: ${tab.caption || guide.title}`}
+                      >
+                        <img
+                          src={tab.src}
+                          alt={tab.alt || guide.title}
+                          loading="lazy"
+                          class="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.01]"
+                        />
+                        <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                          Click to enlarge
+                        </span>
+                      </button>
+                      {tab.caption && (
+                        <figcaption class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between px-1">
+                          <span>{tab.caption}</span>
+                          <span class="text-[11px] text-slate-400">Real IPES UI capture</span>
+                        </figcaption>
+                      )}
+                    </figure>
+                  ) : (
+                    <figure class="space-y-2">
+                      <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-md bg-slate-950">
+                        <video
+                          class="w-full h-auto block"
+                          controls
+                          muted
+                          playsinline
+                          preload="metadata"
+                          poster={tab.poster}
+                        >
+                          <source src={tab.src} type="video/mp4" />
+                          Your browser does not support embedded walkthrough videos.
+                        </video>
+                      </div>
+                      {tab.caption && (
+                        <figcaption class="text-xs text-slate-500 dark:text-slate-400 px-1">
+                          {tab.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  )}
+                </div>
+              ))}
+            </div>
+          </article>
+        ))}
       </div>
 
       <!-- Administrator Track Content Panel (Hidden by default) -->
-      <div id="panel-admin" class="space-y-12 hidden">
-        <!-- Admin Step 1: Units & Positions -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#f59e0b]/15 text-[#b45309] dark:text-[#f59e0b]">ADMIN STEP 1</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Structure Committees &amp; Rank Hierarchy</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Configure organizational units and define positions with hierarchical ranks (Rank 1 = Unit Head). This structure forms the foundation of automated evaluation routing.
-            </p>
-            <a href="/IPES/admin/organization-setup/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Admin Chapter 1 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/admin/units-and-positions.svg" alt="Admin Units and Positions Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
+      <div id="panel-admin" class="space-y-10 hidden">
+        {adminGuides.map((guide) => (
+          <article class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="lg:col-span-5 space-y-4">
+              <span class="inline-block text-xs font-bold px-2.5 py-1 rounded bg-[#f59e0b]/15 text-[#b45309] dark:text-[#f59e0b]">{guide.stepTag}</span>
+              <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">{guide.title}</h4>
+              <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{guide.description}</p>
+              <ul class="space-y-2.5 text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 pt-1">
+                {guide.legend.map((item) => (
+                  <li class="flex items-start gap-2.5">
+                    <span class={`inline-flex shrink-0 items-center justify-center w-5 h-5 rounded-full ${badgeColors[item.color]} text-white font-bold text-[11px] mt-0.5 shadow-sm`}>
+                      {item.num}
+                    </span>
+                    <span class="leading-snug">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <a href={guide.docHref} class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
+                {guide.docLabel} &rarr;
+              </a>
+            </div>
 
-        <!-- Admin Step 2: Form Builder -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#f59e0b]/15 text-[#b45309] dark:text-[#f59e0b]">ADMIN STEP 2</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Build Evaluation Cycles &amp; Rubrics</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Author question categories (e.g. Leadership, Execution), 5-point Likert rating criteria, and qualitative prompts with intuitive drag-and-drop reordering.
-            </p>
-            <a href="/IPES/admin/form-builder/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Admin Chapter 3 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/admin/form-builder.svg" alt="Form Builder Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
+            <div class="lg:col-span-7 space-y-3" data-media-group={guide.id}>
+              {guide.media.length > 1 && (
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 gap-1" role="tablist">
+                    {guide.media.map((tab, idx) => (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === 0 ? 'true' : 'false'}
+                        data-media-tab={tab.id}
+                        class={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                          idx === 0
+                            ? 'bg-white dark:bg-slate-900 text-[#293f55] dark:text-[#f59e0b] shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-[#293f55] dark:hover:text-white'
+                        }`}
+                      >
+                        {tab.kind === 'video' && (
+                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        )}
+                        <span>{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-        <!-- Admin Step 3: Assignment Rules -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#f59e0b]/15 text-[#b45309] dark:text-[#f59e0b]">ADMIN STEP 3</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Configure Assignment Rules Engine</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Define declarative rules (Peer-to-Peer within unit, All-to-Head). Preview the complete generated assignment matrix (pairs count) before cycle activation.
-            </p>
-            <a href="/IPES/admin/assignment-rules/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Admin Chapter 4 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/admin/assignment-rules.svg" alt="Assignment Rules Engine Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
-
-        <!-- Admin Step 4: Verification -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#f59e0b]/15 text-[#b45309] dark:text-[#f59e0b]">ADMIN STEP 4</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Audit Accomplishment Proof Links</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Inspect submitted portfolios from the admin review drawer. Open external Google Drive proof links and approve or reject submissions with feedback notes.
-            </p>
-            <a href="/IPES/admin/accomplishment-verification/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Admin Chapter 5 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/admin/accomplishment-review.svg" alt="Admin Verification Drawer Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
-
-        <!-- Admin Step 5: Cycle Management & Release -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="lg:col-span-5 space-y-4">
-            <span class="text-xs font-bold px-2.5 py-1 rounded bg-[#f59e0b]/15 text-[#b45309] dark:text-[#f59e0b]">ADMIN STEP 5</span>
-            <h4 class="text-2xl font-bold text-[#0f172a] dark:text-white font-['Montserrat',sans-serif]">Track Live Rates &amp; Release Results</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Monitor real-time submission progress bars across committees. Close the form when the deadline arrives, compute weighted percentiles, and release results to members.
-            </p>
-            <a href="/IPES/admin/cycle-management/" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#293f55] dark:text-[#f59e0b] hover:underline pt-2">
-              Read Admin Chapter 6 Instructions &rarr;
-            </a>
-          </div>
-          <div class="lg:col-span-7">
-            <img src="/IPES/images/annotated/admin/cycle-release.svg" alt="Cycle Management Annotated Diagram" class="w-full h-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-md" />
-          </div>
-        </div>
+              {guide.media.map((tab, idx) => (
+                <div data-media-panel={tab.id} class={idx === 0 ? '' : 'hidden'}>
+                  {tab.kind === 'image' ? (
+                    <figure class="space-y-2">
+                      <button
+                        type="button"
+                        data-lightbox-src={tab.src}
+                        data-lightbox-alt={tab.alt || guide.title}
+                        data-lightbox-caption={tab.caption || guide.title}
+                        class="group relative block w-full text-left rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-md bg-white cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-[#f59e0b]"
+                        aria-label={`Zoom screenshot: ${tab.caption || guide.title}`}
+                      >
+                        <img
+                          src={tab.src}
+                          alt={tab.alt || guide.title}
+                          loading="lazy"
+                          class="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.01]"
+                        />
+                        <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                          Click to enlarge
+                        </span>
+                      </button>
+                      {tab.caption && (
+                        <figcaption class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between px-1">
+                          <span>{tab.caption}</span>
+                          <span class="text-[11px] text-slate-400">Real IPES UI capture</span>
+                        </figcaption>
+                      )}
+                    </figure>
+                  ) : (
+                    <figure class="space-y-2">
+                      <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-md bg-slate-950">
+                        <video
+                          class="w-full h-auto block"
+                          controls
+                          muted
+                          playsinline
+                          preload="metadata"
+                          poster={tab.poster}
+                        >
+                          <source src={tab.src} type="video/mp4" />
+                          Your browser does not support embedded walkthrough videos.
+                        </video>
+                      </div>
+                      {tab.caption && (
+                        <figcaption class="text-xs text-slate-500 dark:text-slate-400 px-1">
+                          {tab.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  )}
+                </div>
+              ))}
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   </section>
@@ -562,11 +1029,11 @@ import '../styles/custom.css';
       <!-- FAQ 1 -->
       <details class="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm group">
         <summary class="font-bold text-[#0f172a] dark:text-white cursor-pointer list-none flex items-center justify-between">
-          <span>How does IPES guarantee evaluator confidentiality?</span>
+          <span>How does IPES protect evaluator confidentiality?</span>
           <span class="text-slate-400 group-open:rotate-180 transition-transform">&darr;</span>
         </summary>
         <p class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Evaluator identities are decoupled at the database level. When scorecards are generated, numerical scores are mathematically averaged by category, and qualitative comments are compiled into a randomized list stripped of all author identifiers, timestamps, and IP addresses.
+          Member scorecards only display aggregated overall and category averages alongside feedback highlights stripped of evaluator names and email addresses. Strict organization-scoped permissions ensure officers never see who submitted individual ratings or remarks.
         </p>
       </details>
 
@@ -577,18 +1044,18 @@ import '../styles/custom.css';
           <span class="text-slate-400 group-open:rotate-180 transition-transform">&darr;</span>
         </summary>
         <p class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Yes! IPES is fully mobile-responsive. You can fill out evaluation rubrics, upload proof links, inspect your radar scorecards, and monitor progress smoothly on any modern mobile device.
+          Yes! IPES is responsive across desktop, tablet, and mobile browsers. You can fill out evaluation rubrics, submit accomplishment proof links, inspect your performance results, and monitor progress on any modern device.
         </p>
       </details>
 
       <!-- FAQ 3 -->
       <details class="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm group">
         <summary class="font-bold text-[#0f172a] dark:text-white cursor-pointer list-none flex items-center justify-between">
-          <span>What happens if my accomplishment proof link is rejected?</span>
+          <span>What happens if my accomplishment submission is rejected?</span>
           <span class="text-slate-400 group-open:rotate-180 transition-transform">&darr;</span>
         </summary>
         <p class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          If an administrator rejects an accomplishment submission, they are required to leave decision feedback notes explaining what documentation is missing. You can simply click the rejected item in your portfolio, update the Google Drive URL or details, and resubmit for review.
+          If an administrator rejects an accomplishment submission, they must provide feedback notes explaining what documentation is missing or needs clarification. You can edit the rejected entry in your portfolio, update the proof link or details, and save it to automatically return it to Pending for re-review.
         </p>
       </details>
     </div>
@@ -611,15 +1078,15 @@ import '../styles/custom.css';
         </p>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
           <a
-            href="https://ipes.cc/login"
-            target="_blank" 
+            href={IPES_APP_URL}
+            target="_blank"
             rel="noopener noreferrer"
             class="px-8 py-3.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-slate-900 font-bold text-sm shadow-lg hover:shadow-xl transition-all"
           >
             Launch IPES Application &rarr;
           </a>
-          <a 
-              href="/IPES/overview/"
+          <a
+            href="/IPES/overview/"
             class="px-8 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all"
           >
             Explore Full Documentation
@@ -666,7 +1133,7 @@ import '../styles/custom.css';
             <li><a href="/IPES/policies/anonymity/" class="hover:underline">Confidentiality Policy</a></li>
             <li><a href="/IPES/faq/" class="hover:underline">FAQ &amp; Help</a></li>
             <li><a href="https://github.com/CIT-U-Computer-Students-Society/IPES" target="_blank" rel="noopener noreferrer" class="hover:underline">GitHub Repository</a></li>
-            <li><a href="https://ipes.cc/login" target="_blank" rel="noopener noreferrer" class="hover:underline">Portal Sign In</a></li>
+            <li><a href={IPES_APP_URL} target="_blank" rel="noopener noreferrer" class="hover:underline">Portal Sign In</a></li>
           </ul>
         </div>
       </div>
@@ -679,7 +1146,36 @@ import '../styles/custom.css';
   </footer>
 
   <!-- =========================================================================
-       Interactive Scripts: Tab Switcher & Theme Toggle
+       Screenshot Lightbox Modal
+       ========================================================================= -->
+  <div
+    id="screenshot-lightbox"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4 sm:p-8"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lightbox-caption"
+  >
+    <div class="relative max-w-6xl w-full flex flex-col items-center gap-3">
+      <button
+        id="lightbox-close"
+        type="button"
+        aria-label="Close enlarged screenshot"
+        class="self-end px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors cursor-pointer"
+      >
+        Close (Esc) ✕
+      </button>
+      <img
+        id="lightbox-img"
+        src=""
+        alt=""
+        class="max-h-[82vh] w-auto max-w-full rounded-xl border border-white/20 shadow-2xl bg-white"
+      />
+      <p id="lightbox-caption" class="text-xs sm:text-sm text-slate-200 font-medium text-center"></p>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       Interactive Scripts: Track Switcher, Media Tabs, Lightbox & Theme Toggle
        ========================================================================= -->
   <script is:inline>
     // Theme Toggle Handler
@@ -693,24 +1189,93 @@ import '../styles/custom.css';
       localStorage.setItem('theme', nextDark ? 'dark' : 'light');
     });
 
-    // Guide Tab Switcher
+    // Guide Track Switcher (Officer vs Admin)
     const tabOfficer = document.getElementById('tab-officer');
     const tabAdmin = document.getElementById('tab-admin');
     const panelOfficer = document.getElementById('panel-officer');
     const panelAdmin = document.getElementById('panel-admin');
 
+    function pauseAllVideos(container) {
+      container?.querySelectorAll('video').forEach((video) => {
+        if (!video.paused) video.pause();
+      });
+    }
+
     tabOfficer?.addEventListener('click', () => {
+      pauseAllVideos(panelAdmin);
       panelOfficer?.classList.remove('hidden');
       panelAdmin?.classList.add('hidden');
-      tabOfficer.className = 'px-6 py-2.5 rounded-lg text-sm font-bold bg-[#293f55] text-white transition-all';
-      tabAdmin.className = 'px-6 py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#293f55] transition-all';
+      tabOfficer.className = 'px-6 py-2.5 rounded-lg text-sm font-bold bg-[#293f55] text-white transition-all cursor-pointer';
+      tabAdmin.className = 'px-6 py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#293f55] dark:hover:text-white transition-all cursor-pointer';
     });
 
     tabAdmin?.addEventListener('click', () => {
+      pauseAllVideos(panelOfficer);
       panelAdmin?.classList.remove('hidden');
       panelOfficer?.classList.add('hidden');
-      tabAdmin.className = 'px-6 py-2.5 rounded-lg text-sm font-bold bg-[#293f55] text-white transition-all';
-      tabOfficer.className = 'px-6 py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#293f55] transition-all';
+      tabAdmin.className = 'px-6 py-2.5 rounded-lg text-sm font-bold bg-[#293f55] text-white transition-all cursor-pointer';
+      tabOfficer.className = 'px-6 py-2.5 rounded-lg text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#293f55] dark:hover:text-white transition-all cursor-pointer';
+    });
+
+    // Per-card Media Switcher (Screenshots <-> Walkthrough Video)
+    document.querySelectorAll('[data-media-group]').forEach((group) => {
+      const tabs = group.querySelectorAll('[data-media-tab]');
+      const panels = group.querySelectorAll('[data-media-panel]');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const targetId = tab.getAttribute('data-media-tab');
+          pauseAllVideos(group);
+          tabs.forEach((btn) => {
+            const active = btn.getAttribute('data-media-tab') === targetId;
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            btn.className = active
+              ? 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 text-[#293f55] dark:text-[#f59e0b] shadow-sm'
+              : 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-[#293f55] dark:hover:text-white';
+          });
+          panels.forEach((panel) => {
+            const show = panel.getAttribute('data-media-panel') === targetId;
+            panel.classList.toggle('hidden', !show);
+          });
+        });
+      });
+    });
+
+    // Screenshot Lightbox
+    const lightbox = document.getElementById('screenshot-lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    function closeLightbox() {
+      lightbox?.classList.add('hidden');
+      lightbox?.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('[data-lightbox-src]').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const src = trigger.getAttribute('data-lightbox-src') || '';
+        const alt = trigger.getAttribute('data-lightbox-alt') || '';
+        const caption = trigger.getAttribute('data-lightbox-caption') || '';
+        if (lightboxImg) {
+          lightboxImg.setAttribute('src', src);
+          lightboxImg.setAttribute('alt', alt);
+        }
+        if (lightboxCaption) lightboxCaption.textContent = caption;
+        lightbox?.classList.remove('hidden');
+        lightbox?.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+
+    lightboxClose?.addEventListener('click', closeLightbox);
+    lightbox?.addEventListener('click', (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && lightbox && !lightbox.classList.contains('hidden')) {
+        closeLightbox();
+      }
     });
   </script>
 
