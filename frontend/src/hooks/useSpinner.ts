@@ -1,44 +1,64 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-// Allow the gear to settle and the check to draw before replacing the loader.
-const revealMs = 500;
+// Allow the gear to settle and the check to draw on mounted buttons.
+export const REVEAL_MS = 500;
 
-export function useLoadingPhase(loading: boolean, succeeded: boolean) {
-  const [shown, setShown] = useState(loading);
-  if (loading !== shown && (loading || !succeeded)) {
-    setShown(loading);
-  }
-  useEffect(() => {
-    if (!loading && shown && succeeded) {
-      const timer = window.setTimeout(() => setShown(false), revealMs);
-      return () => window.clearTimeout(timer);
-    }
-  }, [loading, shown, succeeded]);
-
-  return loading ? "loading" : shown && succeeded ? "success" : null;
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
-export function useSuccessReveal() {
+export function useSuccessReveal(durationMs: number = REVEAL_MS) {
   const [success, setSuccess] = useState(false);
-  async function reveal() {
-    setSuccess(true);
-    await new Promise(resolve => window.setTimeout(resolve, revealMs));
+  const timerRef = useRef<number | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const reset = useCallback(() => {
+    clearTimer();
     setSuccess(false);
-  }
-  return { success, reveal };
+  }, [clearTimer]);
+
+  const trigger = useCallback(() => {
+    clearTimer();
+    if (prefersReducedMotion()) {
+      setSuccess(false);
+      return;
+    }
+    setSuccess(true);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setSuccess(false);
+    }, durationMs);
+  }, [clearTimer, durationMs]);
+
+  useEffect(() => clearTimer, [clearTimer]);
+
+  return { success, trigger, reset };
 }
 
 export function useSpinnerMutation<Input, Output>(mutation: {
   isPending: boolean;
   mutateAsync: (input: Input) => Promise<Output>;
 }) {
-  const { success, reveal } = useSuccessReveal();
+  const { success, trigger, reset } = useSuccessReveal();
+
   return {
     success,
-    isPending: mutation.isPending || success,
+    isPending: mutation.isPending,
+    reset,
     async mutateAsync(input: Input) {
+      reset();
       const result = await mutation.mutateAsync(input);
-      await reveal();
+      trigger();
       return result;
     },
   };

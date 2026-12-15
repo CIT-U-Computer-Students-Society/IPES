@@ -1,5 +1,5 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
-import { useLoadingPhase, useSpinnerMutation } from "@/hooks/useSpinner";
+import { useSpinnerMutation } from "@/hooks/useSpinner";
 import { ProofLink } from "@/components/ProofLink";
 import { PaginationControls } from "@/components/PaginationControls";
 import { useState } from "react";
@@ -89,7 +89,6 @@ const AdminAccomplishments = () => {
   const accomplishments = pageData?.results ?? [];
   const totalFilteredCount = pageData?.count ?? accomplishments.length;
 
-  const phase = useLoadingPhase(isLoading, !isError);
   const verifyAccomplishment = useSpinnerMutation(useVerifyAccomplishment());
 
 
@@ -306,10 +305,10 @@ const AdminAccomplishments = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {phase ? (
+              {isLoading ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    <IpesSpinner success={phase === "success"} className="w-6 h-6 mx-auto" />
+                    <IpesSpinner className="w-6 h-6 mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : isError && accomplishments.length === 0 ? (

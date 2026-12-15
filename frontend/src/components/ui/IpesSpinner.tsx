@@ -16,9 +16,18 @@ export function IpesSpinner({ success = false, className, inline = false }: {
 
   useLayoutEffect(() => {
     const node = rotor.current;
-    if (!success || !node?.getAnimations) return;
-    const spin = node.getAnimations()[0];
-    if (!spin) return;
+    if (!success || !node) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const spin = !reducedMotion && node.getAnimations ? node.getAnimations()[0] : undefined;
+    if (!spin) {
+      node.classList.add("ipes-gear--stopped");
+      return () => {
+        node.classList.remove("ipes-gear--stopped");
+      };
+    }
     const transform = getComputedStyle(node).transform;
     spin.pause();
     const settle = node.animate([{ transform }, { transform: "rotate(0deg)" }], {

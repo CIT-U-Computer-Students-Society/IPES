@@ -1,5 +1,4 @@
 import { IpesSpinner } from "@/components/ui/IpesSpinner";
-import { useLoadingPhase, useSuccessReveal } from "@/hooks/useSpinner";
 import { useEffect, useRef, useState } from "react";
 import { Mail, Save, X } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
@@ -36,9 +35,7 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
     const [open, setOpen] = useState(false);
     const { data: user, isLoading: isUserLoading } = useCurrentUser();
     const { activeOrganizationId } = useOrganizationState();
-    const { mutate: updateProfile, isPending } = useUpdateCurrentUser();
-    const profileFeedback = useSuccessReveal();
-    const isUpdating = isPending || profileFeedback.success;
+    const { mutate: updateProfile, isPending: isUpdating } = useUpdateCurrentUser();
 
     const [isEditing, setIsEditing] = useState(false);
     const { register, handleSubmit, reset, control, setValue, formState: { errors, isDirty } } = useForm<ProfileValues>({
@@ -67,14 +64,13 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
         reset({ first_name: user?.first_name || '', last_name: user?.last_name || '' });
     };
 
-    const phase = useLoadingPhase(open && isUserLoading, open && !!user);
-    if (phase || !user) {
+    if (isUserLoading || !user) {
         return (
             <Dialog open={open} onOpenChange={changeOpen}>
                 <DialogTrigger asChild>{children}</DialogTrigger>
                 <DialogContent className="sm:max-w-[425px]">
                     <div className="flex items-center justify-center p-8">
-                        <IpesSpinner success={phase === "success"} className="w-8 h-8" />
+                        <IpesSpinner className="w-8 h-8" />
                     </div>
                 </DialogContent>
             </Dialog>
@@ -94,8 +90,7 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
 
     const handleSave = handleSubmit((values) => {
         updateProfile(values, {
-            onSuccess: async () => {
-                await profileFeedback.reveal();
+            onSuccess: () => {
                 toast.success("Profile updated successfully");
                 setIsEditing(false);
                 setPreview(undefined);
@@ -166,7 +161,7 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
                                         <X className="w-4 h-4" />
                                     </Button>
                                     <Button size="sm" onClick={handleSave} disabled={isUpdating}>
-                                        {isUpdating ? <IpesSpinner inline success={profileFeedback.success} className="w-3 h-3" /> : <Save className="w-3 h-3 mr-2" />}
+                                        {isUpdating ? <IpesSpinner inline className="w-3 h-3" /> : <Save className="w-3 h-3 mr-2" />}
                                         Save
                                     </Button>
                                 </div>
