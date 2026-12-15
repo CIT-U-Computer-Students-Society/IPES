@@ -1,27 +1,31 @@
 ---
 title: 3. Evaluation Form Builder
-description: Learn how to author evaluation cycles, configure competency categories, design Likert rating rubrics, and reorder questions.
+description: Create a draft rubric, configure questions and activate the form for assignment generation.
 ---
 
-The **Evaluation Form Builder** (`/admin/forms/builder` or `/admin/forms`) provides a flexible visual environment for creating evaluation cycles, defining custom competency categories, and crafting rating rubrics.
+In **Form Builder** (`/admin/forms`), choose **Create Form** and give the cycle a recognizable title such as **AY 2026-2027 Midterm**. To continue an existing draft, select it under **All Forms**.
 
----
+## Build the rubric
 
-## 1. Creating and Authoring Forms
+<img class="guide-screenshot" src="/IPES/images/guides/admin/form-builder.png" alt="Form Builder with question types, a selected rating question and the draft question list" />
 
-<img src="/IPES/images/annotated/admin/form-builder.svg" alt="Form Builder and Rubrics Annotated Interface" class="guide-screenshot" />
+- <span class="step-badge">1</span> Choose a question from **Add Question Types**. Use a rating for a score or a text question for written feedback.
+- <span class="step-badge step-badge-amber">2</span> Enter **Question Text**. For a five-point rating, set **Min Value** to 1 and **Max Value** to 5. Check **Weight** and turn on **Required Field** if everyone must answer.
+- <span class="step-badge step-badge-cyan">3</span> Check the status header and question list. Review the order, then choose **Save Draft** to keep your edits.
 
-### Core Builder Steps
+## Activate and assign
 
-1. <span class="step-badge-amber step-badge">1</span> **Add Category**: Define a competency dimension (e.g. *Leadership & Strategic Vision*, *Execution & Technical Delivery*) and optional weighting percentage.
-2. <span class="step-badge">2</span> **Rating Rubrics & Questions**:
-   - Author 5-point Likert scale questions (1 = Unsatisfactory ... 5 = Outstanding).
-   - Add open-ended qualitative prompts for constructive feedback.
-3. <span class="step-badge">3</span> **Drag-and-Drop Reordering**:
-   - Grab the drag handle icon (`::`) next to any question to reorder prompts effortlessly within or across categories.
+Choose **Activate Form** and confirm to move from **Draft** to **Active**. Active questions are locked. Before release, you can use **Deactivate Form** to return to **Draft** for edits.
 
-:::tip[Draft Preview]
-You can preview the form in Member View at any time while in `Draft` state to verify how evaluators will experience the questionnaire before activating the cycle.
-:::
+Open **Assignments** on the selected form. Configure [assignment rules](/IPES/admin/assignment-rules/), then run **Generate Assignments** to create individual tasks.
 
-Next, learn how to configure automated evaluator-evaluatee mappings in the [Assignment Rules Engine](/IPES/admin/assignment-rules/).
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Build a rubric and generate assignments</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/admin/form-builder.png" aria-label="Build a rubric and generate assignments">
+    <source src="/IPES/videos/guides/admin-form-and-rules.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>

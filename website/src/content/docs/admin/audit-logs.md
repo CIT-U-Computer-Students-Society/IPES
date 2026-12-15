@@ -1,39 +1,36 @@
 ---
 title: 7. Audit Trail Inspection
-description: Inspect immutable system audit logs, trace administrative actions, and verify evaluation integrity and compliance.
+description: Search the organization’s audit trail for form lifecycle events and accomplishment decisions.
 ---
 
-Transparency and accountability are fundamental to IPES. The system maintains an **Immutable Audit Log** (`/admin/audit`) that records every critical administrative event, state transition, and authentication action.
+Open **Audit Log** (`/admin/audit-log`) in the organization where the action occurred.
 
-Audit logs cannot be updated or deleted by any user or administrator.
+## Find a decision
 
----
+<img class="guide-screenshot" src="/IPES/images/guides/admin/audit-logs.png" alt="Audit search and action filter above the timestamped event table" />
 
-## 1. Searching & Filtering the Audit Log
+- <span class="step-badge">1</span> Search by user, action or IP address. Narrow **All Actions** to the event you need.
+- <span class="step-badge step-badge-cyan">2</span> Read **Timestamp**, **User**, **Action** and **IP Address** together in the immutable audit table. Check the event details against the form or accomplishment you’re investigating.
 
-In the Audit Log table, administrators can search by actor email, filter by action type (`FORM_ACTIVATED`, `FORM_CLOSED`, `ACCOMPLISHMENT_VERIFIED`, `RESULTS_RELEASED`), or restrict results to specific evaluation date ranges.
+## Match events to actions
 
-### Event Metadata Payload
+| Action code | What happened |
+| --- | --- |
+| `evaluation.form_published` | An administrator activated a form. |
+| `evaluation.form_unpublished` | An administrator returned an active form to Draft. |
+| `evaluation.results_released` | An administrator released results to evaluatees. |
+| `accomplishment.verified` | A reviewer verified an entry. |
+| `accomplishment.rejected` | A reviewer rejected an entry. |
 
-Clicking **View** on any audit log entry reveals the permanent JSON payload:
+To confirm when a scorecard became available, look for the results release event. The earlier activation event marks when the form became active.
 
-```json
-{
-  "event_id": "audit_8f293b11",
-  "actor": "admin@cit.edu",
-  "action": "EVALUATION_RESULTS_RELEASED",
-  "organization_id": "ssg-2026",
-  "target_id": "form_cycle_midterm_2026",
-  "timestamp": "2026-10-31T14:02:11.849Z",
-  "ip_address": "10.0.4.12",
-  "metadata": {
-    "total_evaluatees": 24,
-    "assignments_computed": 48,
-    "percentile_algorithm": "standard_normal"
-  }
-}
-```
-
-This permanent audit trail ensures that questions regarding form deadlines, score releases, or membership privileges can always be verified with incontrovertible evidence.
-
-Explore the [Confidentiality & Anonymity Policy](/IPES/policies/anonymity/) to understand how IPES protects evaluator privacy.
+<div class="guide-video-card">
+  <div class="guide-video-header">
+    <span class="guide-video-pill">Interactive Video Walkthrough</span>
+    <span>Trace a results release in the audit log</span>
+  </div>
+  <video class="guide-video" controls muted playsinline preload="metadata" poster="/IPES/images/guides/admin/audit-logs.png" aria-label="Trace a results release in the audit log">
+    <source src="/IPES/videos/guides/admin-cycle-release-audit.mp4" type="video/mp4" />
+    Your browser does not support embedded walkthrough videos.
+  </video>
+</div>

@@ -1,47 +1,36 @@
 ---
 title: Frequently Asked Questions (FAQ)
-description: Common questions and troubleshooting steps for student officers and administrators using IPES.
+description: Troubleshoot missing tasks, accomplishment reviews, assignment rules and results.
 ---
 
-## General Questions
+## Officers and members
 
-### What is IPES?
-The **Individual Performance Evaluation System (IPES)** is an evaluation system originally conceived and established by the **CIT-U Supreme Student Government (SSG) Committee on Research (CoR)**. Previously conducted using online forms such as Google Forms alongside manual spreadsheets, the purpose-built web application was developed and engineered by the **Computer Students' Society (CSS)** to automate assignment generation, accomplishment portfolios, and real-time performance analytics.
+### Why is my evaluation queue empty?
 
-### Can I access IPES on my mobile device?
-Yes! IPES is fully responsive. You can complete evaluations, review accomplishments, and inspect scorecards on any modern smartphone, tablet, or desktop browser.
+Check your organization and completed tasks first. If you expected another assignment, ask an administrator to verify your active membership and check the cycle’s **Evaluator Matrix** for your name.
 
----
+### Can I change a rating after submitting?
 
-## Officer & Member FAQs
+You can edit a saved draft. Once you choose **Confirm Submit**, your answers are final. If you submitted in error, contact your organization administrator.
 
-### Why is my active evaluation queue empty?
-If your dashboard shows 0 pending evaluations:
-1. Verify that your administrator has transitioned the evaluation cycle to **Active** status. (Forms in *Draft* status are not visible to members).
-2. Check if you are in the correct organization by clicking the organization switcher in the top navigation bar.
-3. Confirm that your committee membership is currently active for the ongoing academic term.
+### What if a reviewer rejects my accomplishment?
 
-### Can I edit an evaluation response after submitting it?
-No. Once you confirm and submit a final evaluation, the responses are permanently locked to preserve evaluation integrity. If you made an accidental error, contact your administrator before the evaluation cycle closes.
+Read the comments under **Rejected**. Use the pencil icon to edit the entry and save your corrections. If the proof link needs permission, grant the reviewers access to the document.
 
-### What should I do if my accomplishment submission is rejected?
-If an accomplishment is marked as **Rejected**:
-1. Click the rejected accomplishment in your portfolio table to view the administrator's rejection notes.
-2. Address the feedback (for example, setting the Google Drive proof link to public or attaching missing documentation).
-3. Update the proof link and description, then resubmit for review.
+### Why can’t I see my results after completing my tasks?
 
----
+**Completed** describes an assignment you submitted. Your own [scorecard](/IPES/officer/results/) reflects evaluations you received and becomes available after the administrator releases the form’s results.
 
-## Administrator FAQs
+## Administrators
 
-### How do I ensure only peers within the same committee evaluate each other?
-In the **Assignment Rules** builder, select the **Peer-to-Peer** rule type and set the target to **Intra-Unit (Same Unit)**. Check the preview matrix to confirm that evaluator and evaluatee pairs are confined to their respective units.
+### How do I keep peer reviews within each committee?
 
-### Can an administrator manually reassign an evaluation?
-Yes. If an officer takes a leave of absence or a membership changes mid-cycle, administrators can add or deactivate specific assignment pairs through the Assignment Management interface.
+On the form’s **Assignments** tab, select the same unit on both sides of the rule and enable **Exclude self-evaluation**. Repeat for each committee, then [generate and check the pairs](/IPES/admin/assignment-rules/).
 
-### When should I transition a cycle from "Closed" to "Released"?
-Transition to **Released** only after:
-1. All pending evaluations for the cycle are either submitted or finalized.
-2. All submitted accomplishment items in the review queue have been either verified or resolved.
-3. You have reviewed the aggregate statistics. Once released, scorecards become immediately visible to all evaluated officers.
+### How do I edit an active form?
+
+The lifecycle is **Draft → Active → Released**. Before release, choose **Deactivate Form** to return to Draft. Save your edits and reactivate the form.
+
+### When should I release results?
+
+Check participation and outstanding assignments first. [Releasing results](/IPES/admin/cycle-management/) ends submissions and makes scores visible to evaluatees. You cannot deactivate a released form.
