@@ -14,7 +14,8 @@ import {
   X,
   ClipboardCheck,
   Loader2,
-  BookOpen
+  BookOpen,
+  ExternalLink
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -131,11 +132,13 @@ const OfficerLayout = () => {
               <a
                 href="https://cit-u-computer-students-society.github.io/IPES/officer/getting-started/"
                 target="_blank"
+                title="Open User Guide in a new tab"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               >
                 <BookOpen className="w-5 h-5" />
                 User Guide
+                <ExternalLink aria-hidden="true" className="ml-auto h-4 w-4" />
               </a>
               <Link
                 to="/select-organization"
