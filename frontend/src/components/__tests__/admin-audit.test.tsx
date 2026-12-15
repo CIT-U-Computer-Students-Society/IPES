@@ -69,7 +69,7 @@ describe('AuditLog page state rendering (#265)', () => {
     const wrapper = createWrapper();
     const { container } = render(<AuditLog />, { wrapper });
 
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(container.querySelector('[data-ipes-spinner="loading"]')).toBeInTheDocument();
   });
 
   it('renders error state with retry button and avoids empty state on failure', () => {

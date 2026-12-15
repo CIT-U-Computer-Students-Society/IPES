@@ -1,4 +1,4 @@
-import { RouteLoading } from "@/components/RouteLoading";
+import { RouteBoundary } from "@/components/RouteLoading";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { useMediaQuery } from "@mantine/hooks";
@@ -118,9 +118,9 @@ export default function AuthLayout() {
           <span className="text-[#293F55] font-bold text-2xl tracking-tight">IPES</span>
         </div>
         
-        <Suspense fallback={<RouteLoading />}>
+        <RouteBoundary>
           <Outlet />
-        </Suspense>
+        </RouteBoundary>
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
+import { useLoadingPhase, useSpinnerMutation } from "@/hooks/useSpinner";
 import { ProofLink } from "@/components/ProofLink";
 import { useState } from "react";
-import { Trophy, Plus, ExternalLink, Clock, CheckCircle2, XCircle, Pencil, Loader2, AlertCircle, RotateCcw, Search } from "lucide-react";
+import { Trophy, Plus, ExternalLink, Clock, CheckCircle2, XCircle, Pencil, AlertCircle, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,8 +72,9 @@ const OfficerAccomplishments = () => {
     error,
     refetch,
   } = useMyAccomplishments();
-  const createAccomplishment = useCreateAccomplishment();
-  const updateAccomplishment = useUpdateAccomplishment();
+  const phase = useLoadingPhase(isLoading, !isError);
+  const createAccomplishment = useSpinnerMutation(useCreateAccomplishment());
+  const updateAccomplishment = useSpinnerMutation(useUpdateAccomplishment());
   const toast = ({ title, description, variant }: { title: string; description?: string; variant?: string }) => {
     if (variant === "destructive") {
       sonnerToast.error(title, { description });
@@ -186,7 +189,7 @@ const OfficerAccomplishments = () => {
           <h1 className="page-title">My Accomplishments</h1>
           <p className="page-description">Track and showcase your contributions</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={open => !createAccomplishment.isPending && setIsDialogOpen(open)}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
@@ -256,11 +259,11 @@ const OfficerAccomplishments = () => {
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              <Button variant="outline" disabled={createAccomplishment.isPending} onClick={() => setIsDialogOpen(false)}>
                 Cancel
               </Button>
               <Button onClick={handleSubmit} disabled={createAccomplishment.isPending}>
-                {createAccomplishment.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                {createAccomplishment.isPending ? <IpesSpinner inline success={createAccomplishment.success} className="w-4 h-4" /> : null}
                 Submit
               </Button>
             </DialogFooter>
@@ -351,12 +354,12 @@ const OfficerAccomplishments = () => {
               </div>
             )}
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+              <Button variant="outline" disabled={updateAccomplishment.isPending} onClick={() => setIsEditDialogOpen(false)}>
                 Cancel
               </Button>
               <Button onClick={handleEditSubmit} disabled={updateAccomplishment.isPending || !hasChanges}>
                 {updateAccomplishment.isPending ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <IpesSpinner inline success={updateAccomplishment.success} className="w-4 h-4" />
                 ) : editingAccomplishment?.status === 'Rejected' ? (
                   <RotateCcw className="w-4 h-4 mr-2" />
                 ) : null}
@@ -442,9 +445,9 @@ const OfficerAccomplishments = () => {
           </div>
         )}
         <div className="divide-y divide-border">
-          {isLoading ? (
+          {phase ? (
             <div className="p-8 flex justify-center text-muted-foreground">
-              <Loader2 className="w-8 h-8 animate-spin" />
+              <IpesSpinner success={phase === "success"} className="w-8 h-8" />
             </div>
           ) : isError && accomplishments.length === 0 ? (
             <div className="p-8 text-center flex flex-col items-center justify-center space-y-3">

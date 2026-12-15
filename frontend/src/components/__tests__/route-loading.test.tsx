@@ -63,7 +63,7 @@ it('keeps admin navigation visible while loading a page and supports member over
   localStorage.setItem('activeOrganizationId', '1');
   window.history.replaceState(null, '', '/admin/dashboard');
   render(<App />);
-  expect(await screen.findByRole('heading', { name: 'Admin dashboard content' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Admin dashboard content' }, { timeout: 2500 })).toBeInTheDocument();
   expect(analytics.loaded).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole('link', { name: 'Analytics' }));

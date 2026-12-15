@@ -1,3 +1,5 @@
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
+import { useLoadingPhase, useSpinnerMutation } from "@/hooks/useSpinner";
 import { ProofLink } from "@/components/ProofLink";
 import { PaginationControls } from "@/components/PaginationControls";
 import { useState } from "react";
@@ -11,7 +13,6 @@ import {
   ExternalLink,
   Eye,
   MessageSquare,
-  Loader2,
   AlertCircle,
   RotateCcw
 } from "lucide-react";
@@ -88,7 +89,8 @@ const AdminAccomplishments = () => {
   const accomplishments = pageData?.results ?? [];
   const totalFilteredCount = pageData?.count ?? accomplishments.length;
 
-  const verifyAccomplishment = useVerifyAccomplishment();
+  const phase = useLoadingPhase(isLoading, !isError);
+  const verifyAccomplishment = useSpinnerMutation(useVerifyAccomplishment());
 
 
   const getStatusColor = (status: string) => {
@@ -304,10 +306,10 @@ const AdminAccomplishments = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
+              {phase ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto" />
+                    <IpesSpinner success={phase === "success"} className="w-6 h-6 mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : isError && accomplishments.length === 0 ? (
@@ -452,7 +454,7 @@ const AdminAccomplishments = () => {
                         onClick={() => handleVerify("Verified")}
                         disabled={verifyAccomplishment.isPending}
                       >
-                        {pendingAction === "Verified" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                        {pendingAction === "Verified" ? <IpesSpinner inline success={verifyAccomplishment.success} className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
                         Verify
                       </Button>
                       <Button
@@ -462,7 +464,7 @@ const AdminAccomplishments = () => {
                         disabled={verifyAccomplishment.isPending || !reviewNotes.trim()}
                         title={!reviewNotes.trim() ? "Enter a rejection reason above first" : ""}
                       >
-                        {pendingAction === "Rejected" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <XCircle className="w-4 h-4 mr-2" />}
+                        {pendingAction === "Rejected" ? <IpesSpinner inline success={verifyAccomplishment.success} className="w-4 h-4" /> : <XCircle className="w-4 h-4 mr-2" />}
                         Reject
                       </Button>
                     </div>

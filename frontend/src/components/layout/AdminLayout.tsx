@@ -1,5 +1,7 @@
-import { RouteLoading } from "@/components/RouteLoading";
-import { Suspense, useState } from "react";
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
+import { useLoadingPhase } from "@/hooks/useSpinner";
+import { RouteBoundary } from "@/components/RouteLoading";
+import { useState } from "react";
 import { Link, useLocation, Outlet, Navigate } from "react-router-dom";
 import { resolveOrgPrimaryMembership, useCurrentUser, useLogout } from "@/hooks/useUsers";
 import { useOrganizationState } from "@/contexts/OrganizationContext";
@@ -19,7 +21,6 @@ import {
   X,
   ClipboardCheck,
   CheckCircle,
-  Loader2,
   BookOpen,
   ExternalLink
 } from "lucide-react";
@@ -68,10 +69,11 @@ const AdminLayout = () => {
   const pendingJoinCount = analyticsSummary?.pending_join_requests ?? 0;
   const pendingAccomplishmentCount = analyticsSummary?.pending_accomplishments ?? 0;
 
-  if (isLoading) {
+  const phase = useLoadingPhase(isLoading, isConfirmedAdmin);
+  if (phase) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <IpesSpinner success={phase === "success"} className="w-8 h-8" />
       </div>
     );
   }
@@ -288,9 +290,9 @@ const AdminLayout = () => {
 
         {/* Page content */}
         <main className="flex-1 p-4 lg:p-6 overflow-auto">
-          <Suspense fallback={<RouteLoading />}>
+          <RouteBoundary>
             <Outlet />
-          </Suspense>
+          </RouteBoundary>
         </main>
       </div>
     </div>

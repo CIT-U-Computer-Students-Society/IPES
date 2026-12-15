@@ -1,3 +1,5 @@
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
+import { useLoadingPhase, useSuccessReveal } from "@/hooks/useSpinner";
 import { useState } from "react";
 import { useDebouncedValue } from "@mantine/hooks";
 import {
@@ -11,7 +13,6 @@ import {
   Trash2,
   Shield,
   Download,
-  Loader2,
   AlertCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ const AuditLog = () => {
   const [debouncedSearch] = useDebouncedValue(searchQuery, 250);
   const [actionFilter, setActionFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const exportFeedback = useSuccessReveal();
   const [isExporting, setIsExporting] = useState(false);
 
 
@@ -120,6 +122,7 @@ const AuditLog = () => {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
+      await exportFeedback.reveal();
       toast.success("Export Successful", {
         description: "Your audit log CSV has been downloaded.",
       });
@@ -158,10 +161,11 @@ const AuditLog = () => {
   const creationCount = auditStats?.creations ?? logs.filter((l) => l.action.includes('create')).length;
   const activeUsersCount = auditStats?.active_users ?? new Set(logs.map((l) => l.user_id)).size;
 
-  if (isLoading) {
+  const phase = useLoadingPhase(isLoading, !isError && !!pageData);
+  if (phase) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <IpesSpinner success={phase === "success"} className="h-8 w-8" />
       </div>
     );
   }
@@ -206,11 +210,11 @@ const AuditLog = () => {
           disabled={isExporting}
         >
           {isExporting ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            <IpesSpinner inline success={exportFeedback.success} className="w-4 h-4" />
           ) : (
             <Download className="w-4 h-4 mr-2" />
           )}
-          {isExporting ? "Exporting..." : "Export Log"}
+          {exportFeedback.success ? "Exported" : isExporting ? "Exporting..." : "Export Log"}
         </Button>
       </div>
 
