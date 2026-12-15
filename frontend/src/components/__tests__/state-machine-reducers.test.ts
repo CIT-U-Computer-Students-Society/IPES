@@ -62,13 +62,19 @@ describe('organizationModalReducer', () => {
 });
 
 describe('formBuilderModalReducer', () => {
-  const sampleForm: EvaluationForm = {
+  const sampleForm = {
     id: 9,
     title: 'Midterm Peer Review',
+    description: 'Midterm peer evaluation form',
     organization_id: 1,
+    start_date: '2026-01-01',
+    end_date: '2026-01-31',
+    created_by: 1,
     status: 'Draft',
     is_deleted: false,
-  };
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  } satisfies EvaluationForm;
 
   it('guards create-field edits to the create state and switches modals exclusively', () => {
     let state = initialFormBuilderModal;

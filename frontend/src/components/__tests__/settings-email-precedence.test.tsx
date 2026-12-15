@@ -45,7 +45,7 @@ describe('Settings Organization Email Precedence', () => {
       state.organization.email = email;
       render(
         <MemoryRouter>
-          <ThemeProvider defaultTheme="light">
+          <ThemeProvider>
             <AdminSettings />
           </ThemeProvider>
         </MemoryRouter>

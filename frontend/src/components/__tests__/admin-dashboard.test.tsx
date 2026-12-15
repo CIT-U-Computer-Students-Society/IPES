@@ -2,12 +2,16 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import AdminDashboard from '@/pages/admin/Dashboard';
+import type { useRecentAuditLogs } from '@/hooks/useAudit';
 import { ThemeProvider } from '../theme-provider';
 
-const mockRecentAuditLogs = vi.fn(() => ({ data: [], isLoading: false }));
+const mockRecentAuditLogs = vi.fn((..._args: Parameters<typeof useRecentAuditLogs>) => ({
+  data: [],
+  isLoading: false,
+}));
 
 vi.mock('@/hooks/useAudit', () => ({
-  useRecentAuditLogs: (...args: unknown[]) => mockRecentAuditLogs(...args),
+  useRecentAuditLogs: (...args: Parameters<typeof useRecentAuditLogs>) => mockRecentAuditLogs(...args),
   formatAuditAction: (action: string) => action,
 }));
 vi.mock('@/hooks/useOrganizations', () => ({

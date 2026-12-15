@@ -43,7 +43,7 @@ describe('OfficerEvaluations queue and closed forms (#237)', () => {
   const renderEvaluations = () => {
     return render(
       <MemoryRouter initialEntries={['/member/evaluations']}>
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider>
           <OfficerEvaluations />
         </ThemeProvider>
       </MemoryRouter>

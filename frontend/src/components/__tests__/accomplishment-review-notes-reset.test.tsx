@@ -83,7 +83,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
   const renderComponent = () => {
     return render(
       <MemoryRouter initialEntries={['/admin/accomplishments']}>
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider>
           <AdminAccomplishments />
         </ThemeProvider>
       </MemoryRouter>

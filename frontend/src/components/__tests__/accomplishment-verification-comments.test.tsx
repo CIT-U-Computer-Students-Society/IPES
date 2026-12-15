@@ -87,7 +87,7 @@ describe('Accomplishment Verification Comments (#251)', () => {
 
     render(
       <MemoryRouter initialEntries={['/admin/accomplishments']}>
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider>
           <AdminAccomplishments />
         </ThemeProvider>
       </MemoryRouter>
@@ -127,7 +127,7 @@ describe('Accomplishment Verification Comments (#251)', () => {
 
     render(
       <MemoryRouter initialEntries={['/admin/accomplishments']}>
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider>
           <AdminAccomplishments />
         </ThemeProvider>
       </MemoryRouter>
@@ -177,7 +177,7 @@ describe('Accomplishment Verification Comments (#251)', () => {
 
     render(
       <MemoryRouter initialEntries={['/member/portfolio']}>
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider>
           <OfficerAccomplishments />
         </ThemeProvider>
       </MemoryRouter>

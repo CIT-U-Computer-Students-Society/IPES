@@ -14,6 +14,7 @@ export interface Accomplishment {
   id: number;
   user_id: number;
   user_name?: string;
+  organization_id: number;
   title: string;
   description: string;
   type: 'award' | 'certification' | 'project' | 'training' | 'presentation' | 'publication' | 'other';
@@ -34,6 +35,23 @@ export interface AccomplishmentCreate {
   type: Accomplishment['type'];
   date_completed: string;
   proof_link?: string;
+}
+
+export interface AccomplishmentCreateResponse {
+  id: number;
+  title: string;
+  description: string;
+  type: Accomplishment['type'];
+  date_completed: string;
+  proof_link?: string | null;
+}
+
+export interface AccomplishmentUpdateResponse {
+  title: string;
+  description: string;
+  type: Accomplishment['type'];
+  date_completed: string;
+  proof_link?: string | null;
 }
 
 export interface AccomplishmentVerify {
@@ -199,10 +217,10 @@ export const useEvaluateeProfile = (userId: number | undefined, organizationId: 
 export const useCreateAccomplishment = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<Accomplishment, Error, AccomplishmentCreate>({
+  return useMutation<AccomplishmentCreateResponse, Error, AccomplishmentCreate>({
     mutationFn: async (data: AccomplishmentCreate) => {
       const response = await api.post('/accomplishments/', data);
-      return response.json() as Promise<Accomplishment>;
+      return response.json() as Promise<AccomplishmentCreateResponse>;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accomplishments'] });
@@ -216,10 +234,10 @@ export const useCreateAccomplishment = () => {
 export const useUpdateAccomplishment = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<Accomplishment, Error, { id: number; data: Partial<AccomplishmentCreate> }>({
+  return useMutation<AccomplishmentUpdateResponse, Error, { id: number; data: Partial<AccomplishmentCreate> }>({
     mutationFn: async ({ id, data }) => {
       const response = await api.patch(`/accomplishments/${id}/`, data);
-      return response.json() as Promise<Accomplishment>;
+      return response.json() as Promise<AccomplishmentUpdateResponse>;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['accomplishments'] });
