@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Clock, CheckCircle2, AlertCircle, Search, Filter } from "lucide-react";
+import { Clock, CheckCircle2, AlertCircle, Search, ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMyPendingEvaluations, useAssignments, type EvaluationAssignment } from "@/hooks/useEvaluations";
 import { useCurrentUser } from "@/hooks/useUsers";
+
+type SortOption = "due-soon" | "due-late" | "name-asc" | "form-asc";
+
 // Helper to format status
 const getStatusInfo = (status: string, isClosed: boolean = false) => {
   if (isClosed && status.toLowerCase() !== "completed" && status.toLowerCase() !== "submitted") {
@@ -43,77 +47,105 @@ const isUrgent = (dueDate: string) => {
 // Format date for display
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
 
-// Evaluation card component
-const EvaluationCard = ({ evaluation, basePath }: { evaluation: EvaluationAssignment, basePath: string }) => {
+// Evaluation card component (Action Inbox — leads with Evaluatee name)
+const EvaluationCard = ({
+  evaluation,
+  basePath,
+}: {
+  evaluation: EvaluationAssignment;
+  basePath: string;
+}) => {
   const isClosed = Boolean(
-    evaluation.is_closed ?? (
-      evaluation.form_status !== undefined
-        ? evaluation.form_status !== "Active"
-        : false
-    )
+    evaluation.is_closed ??
+      (evaluation.form_status !== undefined ? evaluation.form_status !== "Active" : false)
   );
   const statusInfo = getStatusInfo(evaluation.status, isClosed);
   const urgent = evaluation.due_date ? isUrgent(evaluation.due_date) : false;
   const isSelfEvaluation = evaluation.evaluatee_id === evaluation.evaluator_id;
+  const evaluateeDisplay = isSelfEvaluation
+    ? "Self-Evaluation"
+    : evaluation.evaluatee_name || evaluation.evaluatee_email || `Officer #${evaluation.evaluatee_id}`;
 
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardContent className="p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-medium text-foreground truncate">
-                {evaluation.form_title || `Evaluation Form #${evaluation.form_id}`}
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <h3 className="font-semibold text-base text-foreground leading-snug break-words">
+                {evaluateeDisplay}
               </h3>
+              <Badge className={statusInfo.className}>{statusInfo.label}</Badge>
+              {isSelfEvaluation && <Badge variant="secondary">Self</Badge>}
               {urgent && !isClosed && (
-                <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                <AlertCircle
+                  aria-label="Due soon"
+                  className="w-4 h-4 text-destructive shrink-0"
+                />
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <Badge className={statusInfo.className}>
-                {statusInfo.label}
-              </Badge>
-              <Badge variant="outline">
-                {evaluation.form_id ? "Evaluation" : "Form"}
-              </Badge>
-              {evaluation.due_date && (
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
+
+            <p className="text-sm text-foreground/90 font-medium leading-snug mb-2 break-words">
+              {evaluation.form_title || `Evaluation Form #${evaluation.form_id}`}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-muted-foreground">
+              {evaluation.due_date ? (
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    urgent && !isClosed ? "text-destructive font-medium" : ""
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
                   Due {formatDate(evaluation.due_date)}
                 </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  No deadline
+                </span>
+              )}
+              {!isSelfEvaluation && evaluation.evaluatee_email && evaluation.evaluatee_name && (
+                <span className="truncate max-w-full">{evaluation.evaluatee_email}</span>
               )}
             </div>
-            {(!isSelfEvaluation && (evaluation.evaluatee_name || evaluation.evaluatee_email)) && (
-              <p className="text-sm text-muted-foreground mt-2">
-                Evaluating: <span className="text-foreground">{evaluation.evaluatee_name || evaluation.evaluatee_email}</span>
-              </p>
-            )}
-            {isSelfEvaluation && (
-              <p className="text-sm text-muted-foreground mt-2">
-                <Badge variant="secondary">Self-Evaluation</Badge>
-              </p>
-            )}
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="w-full sm:w-auto shrink-0">
             {evaluation.status === "Completed" ? (
-              <Button variant="outline" size="sm" disabled>
-                <CheckCircle2 className="w-4 h-4 mr-1" />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+              >
+                <CheckCircle2 className="w-4 h-4" />
                 Submitted
               </Button>
             ) : evaluation.status === "Cancelled" ? (
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+              >
                 Cancelled
               </Button>
             ) : isClosed ? (
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px]"
+              >
                 Closed
               </Button>
             ) : (
-              <Link to={`${basePath}evaluations/${evaluation.id}`}>
-                <Button size="sm">
+              <Link to={`${basePath}evaluations/${evaluation.id}`} className="block w-full sm:w-auto">
+                <Button size="sm" className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-5">
                   {evaluation.status === "In Progress" ? "Continue" : "Start"}
                 </Button>
               </Link>
@@ -132,16 +164,13 @@ const EvaluationCardSkeleton = () => (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2">
-            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-5 w-20" />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Skeleton className="h-6 w-20" />
-            <Skeleton className="h-5 w-16" />
-            <Skeleton className="h-4 w-24" />
-          </div>
-          <Skeleton className="h-4 w-32 mt-2" />
+          <Skeleton className="h-4 w-56 mb-2" />
+          <Skeleton className="h-3.5 w-28" />
         </div>
-        <Skeleton className="h-9 w-20" />
+        <Skeleton className="h-11 sm:h-10 w-full sm:w-24" />
       </div>
     </CardContent>
   </Card>
@@ -149,8 +178,9 @@ const EvaluationCardSkeleton = () => (
 
 const OfficerEvaluations = () => {
   const location = useLocation();
-  const basePath = location.pathname.startsWith('/admin') ? '/admin/my-' : '/member/';
+  const basePath = location.pathname.startsWith("/admin") ? "/admin/my-" : "/member/";
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("due-soon");
 
   // Fetch data from API
   const { data: currentUser } = useCurrentUser();
@@ -160,35 +190,57 @@ const OfficerEvaluations = () => {
     { enabled: Boolean(currentUser?.id) }
   );
 
-  // Combine and filter assignments
+  // Combine, filter, and sort assignments
   const getFilteredEvaluations = (status: string) => {
     let evaluations: EvaluationAssignment[] = [];
 
     if (status === "pending") {
-      evaluations = pendingAssignments?.filter(a => a.status === "Pending") || [];
+      evaluations = pendingAssignments?.filter((a) => a.status === "Pending") || [];
     } else if (status === "inprogress") {
-      evaluations = pendingAssignments?.filter(a => a.status === "In Progress") || [];
+      evaluations = pendingAssignments?.filter((a) => a.status === "In Progress") || [];
     } else if (status === "completed") {
-      evaluations = allAssignments?.filter(a => a.status === "Completed") || [];
+      evaluations = allAssignments?.filter((a) => a.status === "Completed") || [];
     } else {
-      evaluations = allAssignments || [];
+      evaluations = allAssignments ? [...allAssignments] : [];
     }
 
     // Apply search filter
-    if (searchQuery) {
-      evaluations = evaluations.filter(e =>
-        (e.form_title?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-        (e.evaluatee_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-        (e.evaluatee_email?.toLowerCase().includes(searchQuery.toLowerCase()) || false)
+    const trimmed = searchQuery.trim().toLowerCase();
+    if (trimmed) {
+      evaluations = evaluations.filter(
+        (e) =>
+          (e.form_title?.toLowerCase().includes(trimmed) || false) ||
+          (e.evaluatee_name?.toLowerCase().includes(trimmed) || false) ||
+          (e.evaluatee_email?.toLowerCase().includes(trimmed) || false)
       );
     }
 
-    return evaluations;
+    // Apply sort
+    return [...evaluations].sort((a, b) => {
+      if (sortBy === "due-soon") {
+        const aTime = a.due_date ? new Date(a.due_date).getTime() : Infinity;
+        const bTime = b.due_date ? new Date(b.due_date).getTime() : Infinity;
+        return aTime - bTime;
+      }
+      if (sortBy === "due-late") {
+        const aTime = a.due_date ? new Date(a.due_date).getTime() : -Infinity;
+        const bTime = b.due_date ? new Date(b.due_date).getTime() : -Infinity;
+        return bTime - aTime;
+      }
+      if (sortBy === "name-asc") {
+        const aName = (a.evaluatee_name || a.evaluatee_email || "").toLowerCase();
+        const bName = (b.evaluatee_name || b.evaluatee_email || "").toLowerCase();
+        return aName.localeCompare(bName);
+      }
+      const aForm = (a.form_title || "").toLowerCase();
+      const bForm = (b.form_title || "").toLowerCase();
+      return aForm.localeCompare(bForm);
+    });
   };
 
-  const pendingCount = pendingAssignments?.filter(a => a.status === "Pending").length || 0;
-  const inProgressCount = pendingAssignments?.filter(a => a.status === "In Progress").length || 0;
-  const completedCount = allAssignments?.filter(a => a.status === "Completed").length || 0;
+  const pendingCount = pendingAssignments?.filter((a) => a.status === "Pending").length || 0;
+  const inProgressCount = pendingAssignments?.filter((a) => a.status === "In Progress").length || 0;
+  const completedCount = allAssignments?.filter((a) => a.status === "Completed").length || 0;
   const totalCount = allAssignments?.length || 0;
 
   const renderEvaluationsList = (evaluations: EvaluationAssignment[], isLoading: boolean) => (
@@ -200,7 +252,7 @@ const OfficerEvaluations = () => {
           <EvaluationCardSkeleton />
         </>
       ) : evaluations.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
+        <div className="bg-card rounded-xl border border-border text-center py-10 px-4 text-muted-foreground">
           No evaluations found
         </div>
       ) : (
@@ -212,41 +264,57 @@ const OfficerEvaluations = () => {
   );
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="page-header">
+    <div className="space-y-4 sm:space-y-6 animate-fade-in">
+      <div className="page-header mb-0">
         <h1 className="page-title">My Evaluations</h1>
         <p className="page-description">Complete your assigned evaluation forms</p>
       </div>
 
-      {/* Search and filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      {/* Single responsive row: Search + functional Sort control */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="relative flex-1 min-w-0 sm:max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none z-10" />
           <Input
-            placeholder="Search evaluations..."
+            placeholder="Search by person or form..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            className="pl-9 min-h-[44px] text-base sm:text-sm"
+            aria-label="Search evaluations"
           />
         </div>
-        <Button variant="outline" size="icon">
-          <Filter className="w-4 h-4" />
-        </Button>
+        <div className="w-[144px] sm:w-[180px] shrink-0">
+          <Select
+            value={sortBy}
+            onValueChange={(value) => setSortBy(value as SortOption)}
+            leftSection={<ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground" />}
+            classNames={{ input: "min-h-[44px] text-xs sm:text-sm" }}
+          >
+            <SelectTrigger aria-label="Sort evaluations">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="due-soon">Due soonest</SelectItem>
+              <SelectItem value="due-late">Due latest</SelectItem>
+              <SelectItem value="name-asc">Evaluatee A–Z</SelectItem>
+              <SelectItem value="form-asc">Form A–Z</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* Tabs */}
+      {/* Scrollable M3 tabs — never wraps awkwardly on narrow screens */}
       <Tabs defaultValue="pending" className="w-full">
-        <TabsList className="w-full sm:w-auto">
-          <TabsTrigger value="pending" className="flex-1 sm:flex-none">
+        <TabsList className="flex-nowrap overflow-x-auto no-scrollbar w-full sm:w-fit max-w-full">
+          <TabsTrigger value="pending" className="shrink-0 whitespace-nowrap min-h-[40px]">
             Pending ({pendingCount})
           </TabsTrigger>
-          <TabsTrigger value="inprogress" className="flex-1 sm:flex-none">
+          <TabsTrigger value="inprogress" className="shrink-0 whitespace-nowrap min-h-[40px]">
             In Progress ({inProgressCount})
           </TabsTrigger>
-          <TabsTrigger value="completed" className="flex-1 sm:flex-none">
+          <TabsTrigger value="completed" className="shrink-0 whitespace-nowrap min-h-[40px]">
             Completed ({completedCount})
           </TabsTrigger>
-          <TabsTrigger value="all" className="flex-1 sm:flex-none">
+          <TabsTrigger value="all" className="shrink-0 whitespace-nowrap min-h-[40px]">
             All ({totalCount})
           </TabsTrigger>
         </TabsList>
