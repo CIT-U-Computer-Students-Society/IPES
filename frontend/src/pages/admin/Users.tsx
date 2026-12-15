@@ -160,8 +160,8 @@ const AdminUsers = () => {
 
   // Fetch users from API (Filtered by Organization ID)
   const { data: users, isLoading, error, refetch } = useUsers({ organization_id: activeOrganizationId ?? undefined });
-  const { data: units } = useOrganizationUnits(activeOrganizationId ?? undefined);
-  const { data: positions } = usePositionTypes(activeOrganizationId ?? undefined);
+  const { data: units, isError: unitsError } = useOrganizationUnits(activeOrganizationId ?? undefined);
+  const { data: positions, isError: positionsError } = usePositionTypes(activeOrganizationId ?? undefined);
 
   const selectedUser = useMemo(
     () => (modal.kind === "manageRoles" ? users?.find((u: User) => u.id === modal.userId) || null : null),
@@ -606,6 +606,11 @@ const AdminUsers = () => {
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">Organization Unit</Label>
                   <Select
+                    nothingFoundMessage={
+                      unitsError ? "Couldn’t load organization units. Try again later."
+                        : !units ? "Loading organization units…"
+                        : "No units yet. Go to Organization and select Add Unit to create one."
+                    }
                     value={modal.kind === "manageRoles" ? modal.unit_id?.toString() || "" : ""}
                     onValueChange={(value) =>
                       setModal((prev) =>
@@ -630,6 +635,11 @@ const AdminUsers = () => {
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">Position</Label>
                   <Select
+                    nothingFoundMessage={
+                      positionsError ? "Couldn’t load positions. Try again later."
+                        : !positions ? "Loading positions…"
+                        : "No positions yet. Go to Organization and select Add Position Type to create one."
+                    }
                     value={modal.kind === "manageRoles" ? modal.position_id?.toString() || "" : ""}
                     onValueChange={(value) =>
                       setModal((prev) =>

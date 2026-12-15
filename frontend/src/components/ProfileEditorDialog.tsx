@@ -1,5 +1,6 @@
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
 import { useEffect, useRef, useState } from "react";
-import { Mail, Save, Loader2, X } from "lucide-react";
+import { Mail, Save, X } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -69,7 +70,7 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
                 <DialogTrigger asChild>{children}</DialogTrigger>
                 <DialogContent className="sm:max-w-[425px]">
                     <div className="flex items-center justify-center p-8">
-                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                        <IpesSpinner className="w-8 h-8" />
                     </div>
                 </DialogContent>
             </Dialog>
@@ -160,7 +161,7 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
                                         <X className="w-4 h-4" />
                                     </Button>
                                     <Button size="sm" onClick={handleSave} disabled={isUpdating}>
-                                        {isUpdating ? <Loader2 className="w-3 h-3 mr-2 animate-spin" /> : <Save className="w-3 h-3 mr-2" />}
+                                        {isUpdating ? <IpesSpinner inline className="w-3 h-3" /> : <Save className="w-3 h-3 mr-2" />}
                                         Save
                                     </Button>
                                 </div>

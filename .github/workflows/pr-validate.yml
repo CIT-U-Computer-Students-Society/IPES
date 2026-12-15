@@ -107,6 +107,9 @@ jobs:
         run: npm run lint
         continue-on-error: true
 
+      - name: Typecheck frontend
+        run: npm run typecheck
+
       - name: Build frontend
         run: npm run build
 

@@ -1,3 +1,4 @@
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
 import { RouteLoading } from "@/components/RouteLoading";
 import { Suspense, useState } from "react";
 import { Link, useLocation, Outlet, Navigate } from "react-router-dom";
@@ -13,7 +14,6 @@ import {
   Menu,
   X,
   ClipboardCheck,
-  Loader2,
   BookOpen,
   ExternalLink
 } from "lucide-react";
@@ -40,7 +40,7 @@ const OfficerLayout = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <IpesSpinner className="w-8 h-8" />
       </div>
     );
   }

@@ -83,7 +83,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
   const renderComponent = () => {
     return render(
       <MemoryRouter initialEntries={['/admin/accomplishments']}>
-        <ThemeProvider defaultTheme="light">
+        <ThemeProvider>
           <AdminAccomplishments />
         </ThemeProvider>
       </MemoryRouter>
@@ -182,6 +182,7 @@ describe('Accomplishment Review Draft Reset (#247)', () => {
     await act(async () => { fireEvent.click(rejectButton); });
     expect(mockMutateAsync).toHaveBeenCalled();
     expect(textarea).toBeInTheDocument();
+    expect(rejectButton.querySelector('[data-ipes-spinner]')).toBeNull();
 
     // Dialog remains open and notes are retained for retry
     expect(textarea.value).toBe('Detailed rejection notes to retry');

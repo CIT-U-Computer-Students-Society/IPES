@@ -64,6 +64,7 @@ it('keeps admin navigation visible while loading a page and supports member over
   window.history.replaceState(null, '', '/admin/dashboard');
   render(<App />);
   expect(await screen.findByRole('heading', { name: 'Admin dashboard content' })).toBeInTheDocument();
+  expect(screen.queryByText('Page loaded')).not.toBeInTheDocument();
   expect(analytics.loaded).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole('link', { name: 'Analytics' }));

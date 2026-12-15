@@ -1,4 +1,6 @@
-import { useState, useMemo, useReducer } from "react";
+import { IpesSpinner } from "@/components/ui/IpesSpinner";
+import { useSpinnerMutation } from "@/hooks/useSpinner";
+import { useEffect, useState, useMemo, useReducer, useRef } from "react";
 import {
   FileEdit,
   Plus,
@@ -15,7 +17,6 @@ import {
   Star,
   Save,
   Send,
-  Loader2,
   Info,
   Archive,
 } from "lucide-react";
@@ -288,14 +289,15 @@ const AdminFormBuilder = () => {
 
   // API Hooks
   const { data: forms = [], isLoading: formsLoading } = useForms();
-  const createFormMutation = useCreateForm();
-  const updateFormMutation = useUpdateForm();
-  const deleteFormMutation = useDeleteForm();
-  const duplicateFormMutation = useDuplicateForm();
-  const activateFormMutation = useActivateForm();
-  const deactivateFormMutation = useDeactivateForm();
-  const releaseResultsMutation = useReleaseResults();
+  const createFormMutation = useSpinnerMutation(useCreateForm());
+  const updateFormMutation = useSpinnerMutation(useUpdateForm());
+  const deleteFormMutation = useSpinnerMutation(useDeleteForm());
+  const duplicateFormMutation = useSpinnerMutation(useDuplicateForm());
+  const activateFormMutation = useSpinnerMutation(useActivateForm());
+  const deactivateFormMutation = useSpinnerMutation(useDeactivateForm());
+  const releaseResultsMutation = useSpinnerMutation(useReleaseResults());
   const syncQuestionsMutation = useSyncFormQuestions();
+  const draft = useSpinnerMutation(syncQuestionsMutation);
 
   // Derive selectedForm directly from server cache so status/title updates never go stale
   const selectedForm = useMemo(() => {
@@ -316,14 +318,19 @@ const AdminFormBuilder = () => {
 
   // Assignment Rules hooks
   const { data: formRules = [], isLoading: rulesLoading } = useFormRules(selectedForm?.id || 0);
-  const createRuleMutation = useCreateRule();
+  const createRuleMutation = useSpinnerMutation(useCreateRule());
   const deleteRuleMutation = useDeleteRule();
-  const generateMutation = useGenerateAssignments();
+  const generateMutation = useSpinnerMutation(useGenerateAssignments());
 
   const { data: units = [] } = useOrganizationUnits();
   const { data: positions = [] } = usePositionTypes();
 
-  const [deletingRuleId, setDeletingRuleId] = useState<number | null>(null);
+  const [deletingRuleIds, setDeletingRuleIds] = useState<Set<number>>(() => new Set());
+  const selectedFormIdRef = useRef<number | null>(selectedFormId);
+  useEffect(() => {
+    selectedFormIdRef.current = selectedFormId;
+  }, [selectedFormId]);
+  const draftRevisionRef = useRef(0);
   const [newRule, setNewRule] = useState<{
     evaluator_unit: number | null;
     evaluator_position: number | null;
@@ -353,6 +360,7 @@ const AdminFormBuilder = () => {
   ) => {
     if (!selectedForm) return;
     const formId = selectedForm.id;
+    draftRevisionRef.current += 1;
     setDraftQuestionsState((prev) => {
       const current = prev && prev.formId === formId ? prev.questions : formQuestions;
       const next = typeof updater === 'function' ? updater(current) : updater;
@@ -361,6 +369,9 @@ const AdminFormBuilder = () => {
   };
 
   const selectForm = (form: EvaluationForm, tab: string = "builder") => {
+    selectedFormIdRef.current = form.id;
+    draftRevisionRef.current += 1;
+    draft.reset();
     setCreatedFallbackForm(form);
     setSelectedFormId(form.id);
     setEditingDetailsFormId(null);
@@ -484,16 +495,20 @@ const AdminFormBuilder = () => {
 
   const performActivateForm = async () => {
     if (!selectedForm) return;
+    const targetFormId = selectedForm.id;
+    const saveRevision = draftRevisionRef.current;
     try {
       if (hasQuestionChanges()) {
         const synced = await syncQuestionsMutation.mutateAsync({
-          formId: selectedForm.id,
+          formId: targetFormId,
           questions: buildSyncPayload(),
         });
-        setLocalQuestions(synced.questions);
+        if (selectedFormIdRef.current === targetFormId && draftRevisionRef.current === saveRevision) {
+          setDraftQuestionsState({ formId: targetFormId, questions: synced.questions });
+        }
       }
 
-      await activateFormMutation.mutateAsync(selectedForm.id);
+      await activateFormMutation.mutateAsync(targetFormId);
       dispatchModal({ type: "CLOSE" });
       toast({ title: "Form Activated", description: "Questions saved and form is now ready for assignments." });
     } catch (e: unknown) {
@@ -580,14 +595,19 @@ const AdminFormBuilder = () => {
 
   const handleDeleteRule = async (rule: AssignmentRule) => {
     if (!selectedForm || isFormReleased) return;
-    setDeletingRuleId(rule.id);
+    setDeletingRuleIds((prev) => new Set(prev).add(rule.id));
     try {
       await deleteRuleMutation.mutateAsync({ id: rule.id, form_id: selectedForm.id });
       toast({ title: "Rule Removed" });
     } catch (e: unknown) {
       toast({ title: "Error Removing Rule", description: formatApiError(e), variant: "destructive" });
     } finally {
-      setDeletingRuleId(null);
+      setDeletingRuleIds((prev) => {
+        if (!prev.has(rule.id)) return prev;
+        const next = new Set(prev);
+        next.delete(rule.id);
+        return next;
+      });
     }
   };
 
@@ -663,12 +683,20 @@ const AdminFormBuilder = () => {
 
   const performSaveDraft = async () => {
     if (!selectedForm) return;
+    const targetFormId = selectedForm.id;
+    const saveRevision = draftRevisionRef.current;
     try {
-      const synced = await syncQuestionsMutation.mutateAsync({
-        formId: selectedForm.id,
+      const synced = await draft.mutateAsync({
+        formId: targetFormId,
         questions: buildSyncPayload(),
       });
-      setLocalQuestions(synced.questions);
+      if (selectedFormIdRef.current === targetFormId) {
+        if (draftRevisionRef.current === saveRevision) {
+          setDraftQuestionsState({ formId: targetFormId, questions: synced.questions });
+        }
+      } else {
+        draft.reset();
+      }
       dispatchModal({ type: "CLOSE" });
       toast({ title: "Draft Saved", description: "All questions have been saved successfully." });
     } catch (e: unknown) {
@@ -697,11 +725,11 @@ const AdminFormBuilder = () => {
     }
   };
 
-  const isSavingDraft = syncQuestionsMutation.isPending;
-  const isActivating = syncQuestionsMutation.isPending || activateFormMutation.isPending;
+  const isSavingDraft = draft.isPending;
+  const isActivating = isSavingDraft || activateFormMutation.isPending;
 
   if (formsLoading) {
-    return <div className="p-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+    return <div className="p-12 flex justify-center"><IpesSpinner className="w-8 h-8" /></div>;
   }
 
   return (
@@ -752,7 +780,7 @@ const AdminFormBuilder = () => {
               </div>
 
               <Button className="w-full" onClick={handleCreateForm} disabled={createFormMutation.isPending}>
-                {createFormMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {createFormMutation.isPending ? <IpesSpinner inline success={createFormMutation.success} className="w-4 h-4" /> : null}
                 Create Form
               </Button>
             </div>
@@ -879,7 +907,7 @@ const AdminFormBuilder = () => {
                   onClick={handleDeleteForm}
                   disabled={deleteFormMutation.isPending}
                 >
-                  {deleteFormMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
+                  {deleteFormMutation.isPending ? <IpesSpinner inline success={deleteFormMutation.success} className="w-4 h-4" /> : <Trash2 className="w-4 h-4 mr-2" />}
                   Yes, Delete
                 </Button>
               </DialogFooter>
@@ -906,7 +934,7 @@ const AdminFormBuilder = () => {
                   onClick={() => handleDuplicateForm(false)}
                   disabled={duplicateFormMutation.isPending}
                 >
-                  {duplicateFormMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                  {duplicateFormMutation.isPending ? <IpesSpinner inline success={duplicateFormMutation.success} className="w-4 h-4" /> : <Copy className="w-4 h-4 mr-2" />}
                   Duplicate
                 </Button>
               </DialogFooter>
@@ -935,7 +963,7 @@ const AdminFormBuilder = () => {
                   onClick={handleReleaseResults}
                   disabled={releaseResultsMutation.isPending}
                 >
-                  {releaseResultsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                  {releaseResultsMutation.isPending ? <IpesSpinner inline success={releaseResultsMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
                   Yes, Release Results
                 </Button>
               </DialogFooter>
@@ -1013,8 +1041,8 @@ const AdminFormBuilder = () => {
                         </Button>
                       )}
                       <Button variant="outline" onClick={handleSaveDraft} disabled={isBuilderLocked || isSavingDraft}>
-                        {isSavingDraft ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                        {isSavingDraft ? "Saving..." : "Save Draft"}
+                        {isSavingDraft || draft.success ? <IpesSpinner inline success={draft.success} className="w-4 h-4" /> : <Save className="w-4 h-4 mr-2" />}
+                        {draft.success ? "Saved" : isSavingDraft ? "Saving..." : "Save Draft"}
                       </Button>
 
                       {/* Warning dialog for forms with completed responses */}
@@ -1042,7 +1070,7 @@ const AdminFormBuilder = () => {
                               onClick={performSaveDraft}
                               disabled={isSavingDraft}
                             >
-                              {isSavingDraft ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                              {isSavingDraft ? <IpesSpinner inline success={draft.success} className="w-4 h-4" /> : null}
                               Save Anyway
                             </Button>
                           </DialogFooter>
@@ -1080,7 +1108,7 @@ const AdminFormBuilder = () => {
                                   onClick={handleActivateForm}
                                   disabled={isActivating}
                                 >
-                                  {isActivating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                                  {isActivating ? <IpesSpinner inline success={activateFormMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
                                   Yes, Activate
                                 </Button>
                               </DialogFooter>
@@ -1112,7 +1140,7 @@ const AdminFormBuilder = () => {
                                   onClick={performActivateForm}
                                   disabled={isActivating}
                                 >
-                                  {isActivating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                                  {isActivating ? <IpesSpinner inline success={activateFormMutation.success} className="w-4 h-4" /> : null}
                                   Save & Activate
                                 </Button>
                               </DialogFooter>
@@ -1151,7 +1179,7 @@ const AdminFormBuilder = () => {
                                   onClick={handleDeactivateForm}
                                   disabled={deactivateFormMutation.isPending}
                                 >
-                                  {deactivateFormMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ToggleLeft className="w-4 h-4 mr-2" />}
+                                  {deactivateFormMutation.isPending ? <IpesSpinner inline success={deactivateFormMutation.success} className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4 mr-2" />}
                                   Yes, Deactivate
                                 </Button>
                               </DialogFooter>
@@ -1205,7 +1233,7 @@ const AdminFormBuilder = () => {
                       <div className="flex gap-2 justify-end">
                         <Button variant="outline" size="sm" onClick={() => setIsEditingDetails(false)}>Cancel</Button>
                         <Button size="sm" onClick={handleSaveDetails} disabled={updateFormMutation.isPending}>
-                          {updateFormMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                          {updateFormMutation.isPending ? <IpesSpinner inline success={updateFormMutation.success} className="w-4 h-4" /> : <Save className="w-4 h-4 mr-2" />}
                           Save Changes
                         </Button>
                       </div>
@@ -1357,7 +1385,7 @@ const AdminFormBuilder = () => {
                     Exclude self-evaluation (evaluator ≠ evaluatee)
                   </label>
                   <Button onClick={handleAddRule} disabled={createRuleMutation.isPending || isFormReleased}>
-                    {createRuleMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                    {createRuleMutation.isPending || createRuleMutation.success ? <IpesSpinner inline success={createRuleMutation.success} className="w-4 h-4" /> : <Plus className="w-4 h-4 mr-2" />}
                     Add Rule
                   </Button>
                 </div>
@@ -1384,10 +1412,10 @@ const AdminFormBuilder = () => {
                       size="icon"
                       className="text-destructive h-8 w-8"
                       onClick={() => handleDeleteRule(rule)}
-                      disabled={deletingRuleId === rule.id || isFormReleased}
+                      disabled={deletingRuleIds.has(rule.id) || isFormReleased}
                     >
-                      {deletingRuleId === rule.id
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                      {deletingRuleIds.has(rule.id)
+                        ? <IpesSpinner inline className="w-4 h-4" />
                         : <Trash2 className="w-4 h-4" />}
                     </Button>
                   </div>
@@ -1419,7 +1447,7 @@ const AdminFormBuilder = () => {
                           : ""
                     }
                   >
-                    {generateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                    {generateMutation.isPending || generateMutation.success ? <IpesSpinner inline success={generateMutation.success} className="w-4 h-4" /> : <Send className="w-4 h-4 mr-2" />}
                     Generate Assignments
                   </Button>
                 </div>
