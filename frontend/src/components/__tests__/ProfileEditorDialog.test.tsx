@@ -1,11 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Membership } from '@/hooks/useUsers';
 import { ThemeProvider } from '../theme-provider';
 import { ProfileEditorDialog } from '../ProfileEditorDialog';
 
 const { updateProfile, user } = vi.hoisted(() => ({
   updateProfile: vi.fn(),
-  user: { id: 1, first_name: 'Ava', last_name: 'Cruz', email: 'ava@example.com', memberships: [], display_picture: 'https://example.com/signed-avatar' },
+  user: {
+    id: 1,
+    first_name: 'Ava',
+    last_name: 'Cruz',
+    email: 'ava@example.com',
+    memberships: [] as Membership[],
+    display_picture: 'https://example.com/signed-avatar',
+  },
 }));
 
 vi.mock('@/hooks/useUsers', () => ({
@@ -19,6 +27,7 @@ vi.mock('@/contexts/OrganizationContext', () => ({
 describe('ProfileEditorDialog', () => {
   beforeEach(() => {
     updateProfile.mockClear();
+    user.memberships = [];
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:preview'), revokeObjectURL: vi.fn() }));
   });
 
@@ -81,5 +90,46 @@ describe('ProfileEditorDialog', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cancel profile edits' }));
     expect(await screen.findByAltText("Ava Cruz's profile picture")).toHaveAttribute('src', user.display_picture);
+  });
+
+  it('displays only the role when an organization membership has no assigned position or unit', () => {
+    user.memberships = [{
+      id: null,
+      organization_id: 1,
+      organization_name: 'CIT-U',
+      unit_id: null,
+      unit_name: null,
+      position_id: null,
+      position_name: null,
+      position_rank: null,
+      role: 'Admin',
+      is_active: true,
+    }];
+    render(<ThemeProvider><ProfileEditorDialog><button>Open profile</button></ProfileEditorDialog></ThemeProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile' }));
+
+    const roleLine = screen.getByTitle('Admin');
+    expect(roleLine).toHaveTextContent(/^Admin$/);
+    expect(screen.queryByText(/null/i)).not.toBeInTheDocument();
+  });
+
+  it('displays role, position, and unit when assigned', () => {
+    user.memberships = [{
+      id: 7,
+      organization_id: 1,
+      organization_name: 'CIT-U',
+      unit_id: 2,
+      unit_name: 'Research Committee',
+      position_id: 3,
+      position_name: 'Chair',
+      position_rank: 1,
+      role: 'Admin',
+      is_active: true,
+    }];
+    render(<ThemeProvider><ProfileEditorDialog><button>Open profile</button></ProfileEditorDialog></ThemeProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile' }));
+
+    const roleLine = screen.getByTitle('Admin • Chair in Research Committee');
+    expect(roleLine).toHaveTextContent('Admin • Chair in Research Committee');
   });
 });

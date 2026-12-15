@@ -160,7 +160,9 @@ const OfficerLayout = () => {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{fullName}</p>
-                  <p className="text-xs text-muted-foreground truncate">{activeMembership.unit_name} • {activeMembership.position_name}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {[activeMembership.unit_name, activeMembership.position_name].filter(Boolean).join(' • ') || activeMembership.role}
+                  </p>
                 </div>
               </div>
             </ProfileEditorDialog>

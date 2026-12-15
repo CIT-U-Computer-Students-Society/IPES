@@ -133,11 +133,29 @@ export function ProfileEditorDialog({ children }: { children: React.ReactNode })
                                 <h2 className="text-lg font-semibold text-foreground truncate w-full">{fullName}</h2>
                                 {activeOrganizationId ? (
                                     <div className="mt-1 space-y-0.5 w-full">
-                                        {displayMemberships.map((m) => (
-                                            <p key={m.id} className="text-xs text-muted-foreground truncate" title={`${m.role} • ${m.position_name} in ${m.unit_name}`}>
-                                                <span className="font-medium text-foreground/80">{m.role}</span> • {m.position_name} in <span className="italic">{m.unit_name}</span>
-                                            </p>
-                                        ))}
+                                        {displayMemberships.map((m, index) => {
+                                            const positionDetail = m.position_name && m.unit_name
+                                                ? `${m.position_name} in ${m.unit_name}`
+                                                : m.position_name || m.unit_name;
+                                            const membershipTitle = positionDetail ? `${m.role} • ${positionDetail}` : m.role;
+
+                                            return (
+                                                <p
+                                                    key={m.id ?? `${m.organization_id}-${m.role}-${index}`}
+                                                    className="text-xs text-muted-foreground truncate"
+                                                    title={membershipTitle}
+                                                >
+                                                    <span className="font-medium text-foreground/80">{m.role}</span>
+                                                    {m.position_name && m.unit_name ? (
+                                                        <> • {m.position_name} in <span className="italic">{m.unit_name}</span></>
+                                                    ) : m.position_name ? (
+                                                        <> • {m.position_name}</>
+                                                    ) : m.unit_name ? (
+                                                        <> • <span className="italic">{m.unit_name}</span></>
+                                                    ) : null}
+                                                </p>
+                                            );
+                                        })}
                                         {extraMembershipsCount > 0 && (
                                             <p className="text-xs text-muted-foreground italic mt-1 truncate">
                                                 ... and {extraMembershipsCount} more position{extraMembershipsCount !== 1 ? 's' : ''}

@@ -334,9 +334,11 @@ const SelectOrganization = () => {
                                             <span className="font-medium">
                                                 {group.isAdmin ? 'Admin' : 'Member'}
                                             </span>
-                                            <span className="text-muted-foreground truncate max-w-[150px] sm:max-w-[200px]">
-                                                • {group.positions === 1 ? group.primaryMembership.position_name : 'Multiple Roles'}
-                                            </span>
+                                            {(group.positions > 1 || group.primaryMembership.position_name) && (
+                                                <span className="text-muted-foreground truncate max-w-[150px] sm:max-w-[200px]">
+                                                    • {group.positions === 1 ? group.primaryMembership.position_name : 'Multiple Roles'}
+                                                </span>
+                                            )}
                                         </div>
                                         <Button variant="ghost" size="icon" className="group-hover:translate-x-1 transition-transform">
                                             <ArrowRight className="h-4 w-4" />

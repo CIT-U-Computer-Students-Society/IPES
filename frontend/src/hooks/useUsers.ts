@@ -13,15 +13,15 @@ import { useOrganizationState } from '@/contexts/OrganizationContext';
 
 // User type definition
 export interface Membership {
-  id: number;
+  id: number | null;
   organization_id: number;
   organization_name: string;
   organization_email?: string;
-  unit_id: number;
-  unit_name: string;
-  position_id: number;
-  position_name: string;
-  position_rank: number;
+  unit_id: number | null;
+  unit_name: string | null;
+  position_id: number | null;
+  position_name: string | null;
+  position_rank: number | null;
   role: 'Admin' | 'Member';
   is_active: boolean;
 }
