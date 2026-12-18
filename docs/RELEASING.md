@@ -45,14 +45,12 @@ The initial manifest is empty because there is no previous unified release.
 The root version file and frontend metadata identify the first candidate.
 Release Please uses `initial-version` to write `1.0.0-beta.1` to the manifest
 and create the root changelog in the first release PR. Leave the manifest
-intact after that. The `bootstrap-sha` points to the final component release
-(`web-v4.3.1`). Later releases use the most recent matching beta tag.
+intact after that. The `bootstrap-sha` points to the last component release
+commit, tagged `web-v4.3.2` and `docs-v1.0.10`. This keeps changes already
+covered by those releases out of the first beta notes. Later releases use
+the most recent matching beta tag.
 
-During the switch, leave any open component release PR unmerged. Once this
-configuration reaches `main`, check that Release Please has regenerated the
-PR with one IPES version and no component tags before merging it.
-
-The 39 previous GitHub releases are archived as prereleases. Entries from the
+The 41 previous component releases are archived as prereleases. Entries from the
 same commit share an archive number. The original tags, links, and
 [web](../frontend/CHANGELOG.md), [backend](../backend/CHANGELOG.md), and
 [documentation](CHANGELOG.md) changelogs remain available. The separate
