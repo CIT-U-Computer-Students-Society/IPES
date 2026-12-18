@@ -1,8 +1,26 @@
+---
+status: partially_implemented
+author: Rafael
+created: "2026-10-30"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "The Astro landing page, all 12 role guides, app links, and Pages workflow exist. Playwright generates annotated PNGs and videos directly from the UI in place of the proposed tldraw and WebP workflow."
+evidence:
+  - website/src/pages/index.astro
+  - website/src/content/docs/admin/form-builder.md
+  - website/scripts/capture-guide-media.mjs
+  - website/README.md
+  - .github/workflows/deploy-website.yml
+remaining:
+  - "Extend screenshot zoom from the landing page to the individual guide chapters."
+  - "Add the public site and user guide links to the developer documentation index."
+---
+
 # Static Landing Page and Annotated User Guide Website Implementation Plan
 
 **Author:** Rafael  
 **Created:** 30 October 2026, Asia/Manila  
-**Status:** Proposed implementation plan  
 **Target Delivery:** Multi-phase rollout for public launch and documentation delivery  
 **Repository Baseline:** `dev` (`fix/pending-queue-exclude-closed-forms` worktree)
 

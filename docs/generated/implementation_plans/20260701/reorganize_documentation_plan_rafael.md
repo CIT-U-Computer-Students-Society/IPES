@@ -1,3 +1,18 @@
+---
+status: implemented
+author: Rafael
+created: "2026-07-01"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "The root README links to modular setup, testing, API, architecture, and contribution guides. The documentation index links to both sequence diagrams and the ERD."
+evidence:
+  - "db9bd0d"
+  - "README.md"
+  - docs/README.md
+remaining: []
+---
+
 # Implementation Plan - Reorganize Project Documentation
 
 This implementation plan outlines the restructuring and cleanup of the root `README.md` by separating its mixed content (architecture diagrams, setup/run instructions, API design, and testing guides) into modular documentation files under the `docs/` folder.

@@ -1,8 +1,25 @@
+---
+status: superseded
+author: Rafael
+created: "2026-12-14"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+superseded_by: docs/generated/implementation_plans/20261214/account_lifecycle_overhaul_plan_rafael.md
+summary: "The account lifecycle overhaul replaces immediate re-registration with a deletion grace period and a cooldown. Follow the replacement plan for this work."
+evidence:
+  - "74f5656"
+remaining: []
+---
+
 # Fresh registration after voluntary account deletion
 
 **IPES feature specification and implementation plan** · 14 December 2026 · Rafael
 
-**Status** — Proposed for review against `dev` at `9a9b4ad`
+**Original baseline** — `dev` at `9a9b4ad`
+
+> [!WARNING]
+> Use the [account lifecycle overhaul](file:///D:/_src/PyCharm%20Projects/IPES/IPES/docs/generated/implementation_plans/20261214/account_lifecycle_overhaul_plan_rafael.md). Do not implement immediate re-registration separately.
 
 ## 1. Goal and executive summary
 

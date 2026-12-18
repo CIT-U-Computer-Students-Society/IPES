@@ -1,3 +1,21 @@
+---
+status: partially_implemented
+author: Rafael
+created: "2026-12-13"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "The test suites now isolate validators and dashboard calculations, share pagination checks, and omit mocked scenario S11. Two planned audit test consolidations remain."
+evidence:
+  - "cf5d472"
+  - "ae565eb"
+  - "8e6280f"
+  - backend/apps/audit/tests/test_calendar_bounds.py
+  - backend/apps/audit/tests/test_actor_name_search.py
+remaining:
+  - "Merge calendar boundary cases into the filter validation suite and actor name cases into the catalog and search suite, preserving distinct assertions."
+---
+
 # Implementation Plan: Prune Low-Signal Tests & Rebalance the Test Pyramid
 
 - **Date**: 2026-12-13

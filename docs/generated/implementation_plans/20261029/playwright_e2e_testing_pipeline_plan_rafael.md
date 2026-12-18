@@ -1,8 +1,26 @@
+---
+status: partially_implemented
+author: Rafael
+created: "2026-10-29"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "The PostgreSQL pipeline runs six core journeys with browser and database evidence, coverage reports, and CI jobs. Expanded scenarios S07 and S08 cover only part of the planned workflows."
+evidence:
+  - "db141ee"
+  - "9b5e6ec"
+  - .github/workflows/e2e.yml
+  - frontend/e2e/specs/administration-and-audit.spec.ts
+  - frontend/e2e/reporters/requirements-reporter.ts
+remaining:
+  - "Extend S07 beyond a pending join request to cover approval, role revocation, and rejoining."
+  - "Extend S08 beyond finding a form on a later page to compare displayed totals and exports with scoped database counts."
+---
+
 # Playwright E2E Testing, Requirements Traceability, and Evidence Pipeline
 
 **Author:** Rafael<br>
 **Created:** 29 October 2026, Asia/Manila<br>
-**Status:** Proposed implementation plan; this document does not implement the pipeline.<br>
 **Database decision:** PostgreSQL for all database-backed tests and Playwright runs, following the user's 29 October 2026 clarification.<br>
 **Repository baseline:** `dev`, commit `235e0c2af7dde5d46477a80402b8b22740e59b3f`.
 

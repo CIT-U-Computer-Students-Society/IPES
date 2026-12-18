@@ -1,3 +1,20 @@
+---
+status: implemented
+author: Rafael
+created: "2026-10-28"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "Mantine provides the shared UI components, theme, and notifications. The frontend has since upgraded from 9.7.4 to 9.8.1."
+evidence:
+  - "a8faa03"
+  - frontend/package.json
+  - frontend/src/components/theme-provider.tsx
+  - frontend/src/lib/notifications.ts
+  - frontend/src/components/__tests__/mantine-ui.test.tsx
+remaining: []
+---
+
 # Mantine migration
 
 ## 1. Goal / Executive Summary
