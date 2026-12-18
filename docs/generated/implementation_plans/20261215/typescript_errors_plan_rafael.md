@@ -1,3 +1,19 @@
+---
+status: implemented
+author: Rafael
+created: "2026-12-15"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "Portfolio types and test fixtures match the API and component contracts. PR validation runs the frontend typecheck over application code and tests."
+evidence:
+  - "4b4ea45"
+  - frontend/src/hooks/usePortfolio.ts
+  - frontend/package.json
+  - .github/workflows/pr-validate.yml
+remaining: []
+---
+
 # Restore frontend TypeScript checks
 
 ## Goal / Executive Summary

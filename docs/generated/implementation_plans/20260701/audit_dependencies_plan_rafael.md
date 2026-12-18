@@ -1,3 +1,19 @@
+---
+status: implemented
+author: Rafael
+created: "2026-07-01"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "The July cleanup removed unused UI packages and consolidated notifications on Sonner. The later Mantine migration replaced Sonner."
+evidence:
+  - "cc31ad7"
+  - "448c7ac"
+  - docs/DEPENDENCIES.md
+  - frontend/package.json
+remaining: []
+---
+
 # Project Dependency Audit & Remediation Plan
 
 This implementation plan documents the current status of all project dependencies in the IPES (Individual Performance Evaluation System) codebase, identifies redundancies/duplications (especially frontend dependencies introduced during the initial Lovable bootstrapping phase), and outlines a remediation strategy to clean up the codebase.
