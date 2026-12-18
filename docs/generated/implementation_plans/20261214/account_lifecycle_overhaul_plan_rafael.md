@@ -1,8 +1,25 @@
+---
+status: proposed
+author: Rafael
+created: "2026-12-14"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+supersedes: docs/generated/implementation_plans/20261214/deleted_account_reregistration_plan_rafael.md
+summary: "Registration still creates a session immediately. Users retain a single unique email and an active flag, and memberships lack academic terms."
+evidence:
+  - backend/apps/users/models.py
+  - backend/apps/users/views.py
+  - backend/apps/organizations/models.py
+remaining:
+  - "Implement verified registration and dual-email access, academic terms and rollover, alumni history, and guarded deletion with a re-registration cooldown."
+---
+
 # Account Lifecycle, Academic Continuity, and Alumni Overhaul
 
 **IPES feature specification and implementation plan** · 14 December 2026 · Rafael
 
-**Status** — Proposed for review against `dev` at `9a9b4ad`. **Explicitly supersedes** [deleted_account_reregistration_plan_rafael.md](file:///D:/_src/PyCharm%20Projects/IPES/IPES/docs/generated/implementation_plans/20261214/deleted_account_reregistration_plan_rafael.md).
+**Original baseline** — `dev` at `9a9b4ad`. **Explicitly supersedes** [deleted_account_reregistration_plan_rafael.md](file:///D:/_src/PyCharm%20Projects/IPES/IPES/docs/generated/implementation_plans/20261214/deleted_account_reregistration_plan_rafael.md).
 
 ---
 

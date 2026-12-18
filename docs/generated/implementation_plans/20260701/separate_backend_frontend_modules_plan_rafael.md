@@ -1,3 +1,19 @@
+---
+status: implemented
+author: Rafael
+created: "2026-07-01"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "Django, its scripts, and CI use the split backend and frontend layout. The environment template and local .env stay at the repository root."
+evidence:
+  - "a69f36c"
+  - backend/IPES/settings.py
+  - .github/workflows/pr-validate.yml
+  - docs/SETUP.md
+remaining: []
+---
+
 # Implementation Plan - Separate Backend and Frontend Modules
 
 This implementation plan documents the process for organizing the IPES codebase by moving all Django backend modules (apps, project configuration, and manage scripts) into a dedicated `backend` subfolder. This separates them from the frontend React codebase, creating a cleaner project structure.
@@ -21,10 +37,7 @@ This plan details:
 ## 2. User Review Required
 
 > [!IMPORTANT]
-> **Action Required on Local Environments**:
-> If you have local, untracked files at the root of your workspace (such as `.env` and Python virtual environments `.venv` / `venv`), they must be moved to the new `backend/` directory manually:
-> 1. Move `.env` to `backend/.env`.
-> 2. Either move your `.venv`/`venv` folder to `backend/` and re-activate it, or recreate your virtual environment inside `backend/` and run `pip install -r requirements.txt`.
+> **Current setup.** Keep the root `.env` alongside `sample.env`. The original proposal to move both files into `backend/` no longer applies. Create or activate the virtual environment in `backend/`.
 
 > [!WARNING]
 > Running Django commands like `python manage.py runserver` or `python manage.py migrate` will now require navigating to the `backend/` directory first (e.g., `cd backend`).

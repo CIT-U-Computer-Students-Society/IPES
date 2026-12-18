@@ -1,3 +1,19 @@
+---
+status: implemented
+author: Rafael
+created: "2026-12-15"
+reviewed: "2026-12-18"
+reviewed_branch: dev
+reviewed_commit: "cb08b91723ac"
+summary: "Mutation results return without waiting for the checkmark. Routes render as soon as they load, and the form builder guards late saves and tracks rule deletions independently."
+evidence:
+  - "ab50243"
+  - frontend/src/hooks/useSpinner.ts
+  - frontend/src/components/__tests__/form-builder-spinner.test.tsx
+  - frontend/src/components/__tests__/route-loading.test.tsx
+remaining: []
+---
+
 # Separate IPES spinner feedback from request completion
 
 ## Goal / Executive Summary
