@@ -1,129 +1,95 @@
-# Component releases
+# IPES beta releases
 
-Release Please tracks web, backend, and documentation independently. Each component
-has its own version, changelog, Git tag, and GitHub release. All changed components
-share one release PR so updates to `.release-please-manifest.json` land together.
-
-| Component | Changes under | Version file | Changelog | Tag format |
-| --- | --- | --- | --- | --- |
-| Web | `frontend/` | `frontend/package.json` and `package-lock.json` | [Web changelog](../frontend/CHANGELOG.md) | `web-v0.1.0` |
-| Backend | `backend/` | `backend/version.txt` | [Backend changelog](../backend/CHANGELOG.md) | `backend-v0.1.0` |
-| Documentation | `docs/` | `docs/version.txt` | [Documentation changelog](CHANGELOG.md) | `docs-v0.1.0` |
-
-The tag versions above are examples. All components start at `0.0.0`; Release Please
-chooses the next version from their commits. Web releases update the npm lockfile
-automatically. Backend uses the `simple` strategy because it is a Django service
-without Python package version metadata. No npm or Python package is published.
-
-## One-time GitHub setup
-
-1. Enable GitHub Actions and allow it to create pull requests in repository
-   **Settings → Actions → General → Workflow permissions**.
-2. Add an Actions secret named `RELEASE_PLEASE_TOKEN` using a fine-grained PAT
-   with access to this repository and **Contents**, **Issues**, **Pull requests**, and **Workflows**
-   read/write permissions. This lets bot-created PRs trigger normal validation.
-   The workflow falls back to `GITHUB_TOKEN`, but GitHub suppresses workflows
-   triggered by that token; CI on those PRs must then be triggered manually.
-3. Merge this configuration into `dev` and promote it to `main` through the
-   usual reviewed PR. The workflows become available on their respective branches.
-
-The workflow's `issues: write` permission is used for release lifecycle labels.
-Production publication uses the configured release token (falling back to `GITHUB_TOKEN`)
-to create releases, tag commits, and update labels on release PRs.
-These permissions do not grant automatic approval or merging. Required CI checks and both local
-application suites must pass before a merge.
+IPES has one version for the whole application. The first unified GitHub
+prerelease is `IPES v1.0.0-beta.1`. The next is `IPES v1.0.0-beta.2`.
+A beta can include web, backend, and documentation changes together.
+Testers can report the tag from the [Releases page](https://github.com/CIT-U-Computer-Students-Society/IPES/releases).
 
 ## Release flow
 
 ```mermaid
 flowchart TD
   Changes[Conventional commits on dev] --> Promote[Reviewed dev to main PR]
-  Promote --> RP[Release Please on main]
-  RP --> Combined[Combined release PR into main]
-  Combined --> Review[Review versions, changelogs, and CI]
-  Review --> Merge[Merge release PR into main]
-  Merge --> Publish[Publish independent tags and GitHub releases]
+  Promote --> Prepare[Release Please updates one beta PR]
+  Prepare --> Review[Review the version, changelog, and CI]
+  Review --> Merge[Merge the release PR into main]
+  Merge --> Publish[Publish one beta tag and GitHub prerelease]
   Merge --> Sync[Sync main back into dev via PR]
 ```
 
-1. Merge Conventional Commits into `dev`, then promote application work to `main`
-   through a reviewed PR. Release Please reads the commits already on `main`.
-2. On each push to `main`, publish pending releases first, then prepare or update
-   one combined release PR targeting `main`. Components without releasable changes
-   retain their versions. Publication failures stop preparation until recovery.
-3. Review the independent version bumps, changelogs, shared manifest, and CI.
-   The branch check permits the same-repository `release-please--branches--main`
-   branch as well as ordinary `dev` promotion PRs. Validation runs for both targets.
-4. Merge the release PR into `main`. The next workflow publishes component tags
-   at its merge commit with the corresponding changelog entries, then marks the
-   PR `autorelease: tagged`. Releases do not compete for the GitHub latest label.
-5. Merge the existing main-to-dev sync PR to bring release metadata back to `dev`.
+1. Promote reviewed work from `dev` to `main`. Every push to `main` runs
+   the publisher first. If pending publication fails, preparation stops.
+2. Release Please reads Conventional Commits across the repository, including
+   documentation and tooling, and opens or updates one PR from
+   `release-please--branches--main`. The root `CHANGELOG.md` groups changes
+   by type. Keep breaking changes explicit so testers know what changed.
+3. Review the PR before merging. The beta counter must advance by one, even
+   for a breaking change. Check the root `version.txt`, the `.` entry in
+   `.release-please-manifest.json`, and the frontend package and lockfile
+   versions. Run both local suites and check required CI results.
+4. Merge the reviewed release PR into `main` to publish. The publisher reads
+   the changelog at that merge commit and creates one tag and one GitHub
+   prerelease. It never marks a beta as Latest. No npm or Python package is
+   published. The workflow changes `autorelease: pending` to `autorelease: tagged`
+   after publication succeeds.
+5. Merge the main-to-dev sync PR to bring release metadata back to `dev`.
 
-Release Please pauses new release PR creation while merged releases remain pending.
-Rerun publication to finish those releases before starting the next cycle.
-Components have independent version numbers; a docs-only release does not bump
-application versions. No workflow auto-merges release PRs.
+No workflow auto-merges the release PR. To ship stable `v1.0.0`, first review
+a separate change to the versioning strategy, publisher checks, prerelease
+flag, and tests. A commit with a `Release-As` override alone cannot publish
+a stable release.
 
-## Commit conventions and changelogs
+## First beta and historical releases
 
-Release Please assigns commits by changed paths, not commit scopes. A commit that
-changes both application directories can appear in both component changelogs.
-Use the existing Conventional Commit conventions: features increment minor,
-fixes increment patch, and breaking changes increment major (minor while below
-`1.0.0`). Documentation, build/dependency, refactor, test, CI, and maintenance
-commits are visible in changelogs and can produce patch releases.
+The initial manifest is empty because there is no previous unified release.
+The root version file and frontend metadata identify the first candidate.
+Release Please uses `initial-version` to write `1.0.0-beta.1` to the manifest
+and create the root changelog in the first release PR. Leave the manifest
+intact after that. The `bootstrap-sha` points to the final component release
+(`web-v4.3.1`). Later releases use the most recent matching beta tag.
 
-Keep documentation in `docs/` to include it in documentation releases. Changes only
-to root files, `.github/`, or agent tooling do not trigger a component release.
-Preserve Conventional Commit messages when merging feature work. The human-readable
-Release Please PR title is generated metadata; its merged commit is excluded from
-future component notes by the release boundary.
+During the switch, leave any open component release PR unmerged. Once this
+configuration reaches `main`, check that Release Please has regenerated the
+PR with one IPES version and no component tags before merging it.
 
-`bootstrap-sha` in `release-please-config.json` marks the existing commit immediately
-before this automation was introduced. Initial changelogs start after that point;
-historical releases, including the `2526-sem2` tag, are retained. Later cycles use
-the published component tags as their release boundaries. Do not move the bootstrap
-SHA forward during normal maintenance.
+The 39 previous GitHub releases are archived as prereleases. Entries from the
+same commit share an archive number. The original tags, links, and
+[web](../frontend/CHANGELOG.md), [backend](../backend/CHANGELOG.md), and
+[documentation](CHANGELOG.md) changelogs remain available. The separate
+`2526-sem2` release is unchanged.
+
+## One-time GitHub setup
+
+1. Enable GitHub Actions and allow it to create pull requests in repository
+   **Settings → Actions → General → Workflow permissions**.
+2. The workflow uses `RELEASE_PLEASE_TOKEN_IPES_CSS2627`, then
+   `RELEASE_PLEASE_TOKEN`, then `GITHUB_TOKEN`, in that order. For a fine-grained
+   personal access token, grant this repository read/write permissions for
+   **Contents**, **Issues**, **Pull requests**, and **Workflows**. Check that
+   PR validation runs when using the fallback token.
+3. Merge this configuration into `dev` and promote it to `main` through the
+   usual reviewed PR. The workflows become available on their respective branches.
+
+The publisher uses `issues: write` to update release labels. The release token
+also needs permission to create tags and prereleases.
 
 ## Verification and recovery
 
-### Migrating release PRs from dev to main
+Run `node --test .github/scripts/publish-releases.test.cjs` from the repository
+root. The Release Automation Tests workflow runs the same checks. Run
+`python manage.py test` from `backend/` with the virtual environment activated
+and the isolated PostgreSQL service running, and `npm run test -- --run` from
+`frontend/`. See [Testing](TESTING.md) for setup.
 
-Promote this configuration to `main` through the usual reviewed `dev` PR. Close
-unmerged Release Please PRs targeting `dev`, then run **Release Please** on `main`
-to create the replacement branch `release-please--branches--main`. Review the
-replacement diff rather than copying an old manifest.
+For a failed publication, inspect the workflow logs and leave the pending
+label in place. After fixing the cause, rerun **Release Please** on `main`.
+Other branches skip both jobs. If a label update returned HTTP 403, check the
+token permissions. Run the new workflow on `main` after promoting any workflow
+fix, since a rerun of an old job uses its original revision.
 
-Already merged combined and legacy component release PRs targeting `dev` remain
-eligible for publication once their merge commits are ancestors of `main`. Preserve
-those commits with a merge promotion. Keep pending labels until publication succeeds.
-New release PRs target `main` directly and need no additional promotion.
+Retries reuse an existing prerelease at the correct commit. A conflicting tag,
+draft, or full release stops publication. Inspect the release and tag before
+retrying. Do not move published tags or delete releases to clear a failure.
 
-### Checks and publication recovery
-
-Run from the repository root:
-
-```sh
-node --test .github/scripts/publish-releases.test.cjs
-```
-
-The Release Automation Tests workflow runs the same tests for relevant PR changes.
-The tests cover component isolation, commit ancestry, changelog extraction, partial
-failures, retries, and rejection of unrelated PRs. Before merging, also run
-`python manage.py test` from an activated backend virtual environment and
-`npm run test -- --run` from `frontend/`, and inspect required CI results.
-
-To recover a failed publication, rerun the failed workflow or manually run
-**Release Please** with branch `main` selected. Existing releases are skipped;
-the pending label stays until every component in that PR has published. Never
-remove that label manually to bypass an error. Manual dispatch must select `main`; a run on `dev` skips both jobs. No workflow auto-merges PRs
-or changes deployment settings.
-
-If a release was published but updating its PR labels returned HTTP 403, correct
-the publication job's token permissions, promote that workflow fix to `main`,
-then run **Release Please** on `main` again. A rerun of the old failed run still
-uses the old workflow revision. The publisher skips the existing release and
-retries the label updates; do not delete or recreate the release or its tag.
-
-Upstream references: [Release Please Action](https://github.com/googleapis/release-please-action)
+Upstream references include the [Release Please Action](https://github.com/googleapis/release-please-action)
 and [manifest configuration](https://github.com/googleapis/release-please/blob/main/docs/manifest-releaser.md).
