@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.10](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/docs-v1.0.9...docs-v1.0.10) (2026-12-18)
+
+
+### Build and Dependencies
+
+* **deps:** reconcile website tailwindcss and sharp updates ([f4fb3e1](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/f4fb3e1ae379c324bd43a9cf4909b80b467c1193))
+
+
+### Documentation
+
+* **plans:** record implementation status and remaining work for all 11 plans ([c6eb033](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c6eb033db14908df3fcbe8c4ac06b400374aeb18))
+
 ## [1.0.9](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/docs-v1.0.8...docs-v1.0.9) (2026-12-15)
 
 
