@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.3.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.3.1...web-v4.3.2) (2026-12-18)
+
+
+### Build and Dependencies
+
+* **deps-dev:** bump @testing-library/jest-dom from 7.0.1 to 8.0.0 in /frontend ([4fbb384](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/4fbb38443cd004b0e2b45811f69bb9f7b41e8652))
+* **deps-dev:** bump @testing-library/jest-dom in /frontend ([0d3781c](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/0d3781c7e0c3dfe7dc2f09350d806464e9a43e49))
+* **deps-dev:** bump eslint from 10.15.0 to 10.17.0 in /frontend ([5ff8bd8](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/5ff8bd8d39c5b75e420468e7d9c344e8c26fa703))
+* **deps-dev:** bump eslint from 10.15.0 to 10.17.0 in /frontend ([ecb1151](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/ecb1151a3b8cae5637902a325e28b13f799d9ce3))
+* **deps-dev:** bump eslint-plugin-react-refresh from 0.5.7 to 0.5.8 in /frontend ([b8219cf](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/b8219cfd5cf50e3a1a0aa9d8104b263a8790f48a))
+* **deps-dev:** bump eslint-plugin-react-refresh in /frontend ([c933d1a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c933d1aa16ddb96bee281ddd73ac3195e87931de))
+* **deps-dev:** bump vite from 8.3.5 to 8.4.4 in /frontend ([0842e4a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/0842e4a96c3fed17e2d23625a9c7beb37378dcd0))
+* **deps-dev:** bump vite from 8.3.5 to 8.4.4 in /frontend ([79b5704](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/79b57047fd7c72125998a0c1abfd5f10ad58e1f4))
+* **deps:** reconcile website tailwindcss and sharp updates ([f4fb3e1](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/f4fb3e1ae379c324bd43a9cf4909b80b467c1193))
+
 ## [4.3.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.3.0...web-v4.3.1) (2026-12-18)
 
 
