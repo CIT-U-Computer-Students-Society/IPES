@@ -90,10 +90,8 @@ We follow the Conventional Commits specification to maintain a clean git history
   - Run `python manage.py test` inside `backend/`.
   - Run `npm run test` inside `frontend/`.
 
-## Component releases
+## IPES beta releases
 
-Release Please prepares one combined release PR into `main` for web, backend, and
-documentation, keeping their versions independent. Promote application work from
-`dev` to `main` first; merging the release PR publishes the independent tags and
-GitHub releases. See the
+After promotion from `dev` to `main`, Release Please prepares one IPES beta PR.
+Merging it publishes a single GitHub prerelease for the whole app. See the
 [release guide](RELEASING.md) for setup, changelogs, validation, and recovery.

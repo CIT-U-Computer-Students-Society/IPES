@@ -10,6 +10,10 @@ on:
       - '.github/workflows/pr-validate.yml'
       - 'release-please-config.json'
       - '.release-please-manifest.json'
+      - 'version.txt'
+      - 'CHANGELOG.md'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
   workflow_dispatch:
 
 permissions:

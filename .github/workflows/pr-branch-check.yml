@@ -24,7 +24,7 @@ jobs:
               pr.head.ref === 'release-please--branches--main'
             );
             if (!allowed) {
-              core.setFailed('Main accepts only dev promotion PRs or the combined Release Please PR from this repository.');
+              core.setFailed('Main accepts only dev promotion PRs or the IPES release PR from this repository.');
             } else {
               core.info('Branch check passed.');
             }
