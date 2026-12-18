@@ -1,15 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "bootstrap-sha": "5357621691101232005144b389a899361e9993ef",
-  "separate-pull-requests": false,
-  "group-pull-request-title-pattern": "Release components on ${branch}",
-  "include-component-in-tag": true,
+  "bootstrap-sha": "11f0699f5a5f4a94c20b86791d8fcab14e6987f1",
+  "include-component-in-tag": false,
   "include-v-in-tag": true,
-  "tag-separator": "-",
-  "bump-minor-pre-major": true,
-  "pull-request-title-pattern": "Release${component} ${version}",
-  "pull-request-header": "## Description\n\nPrepare component releases together in one PR into `main`. Each component keeps its own version and changelog. Merge this PR to publish independent component tags and GitHub releases.\n\n```mermaid\nflowchart LR\n  main[Conventional commits on main] --> ReleasePR[Combined release PR into main]\n  ReleasePR --> Merge[Reviewed merge into main]\n  Merge --> Tags[Component tags and GitHub releases]\n```",
-  "pull-request-footer": "## Type of change\n\n- [x] This change requires a documentation update\n\n## How Has This Been Tested?\n\n| Check | Command or evidence | Status |\n| --- | --- | --- |\n| Backend suite | `cd backend && python manage.py test` | Unrun by release automation; record local results before merging |\n| Frontend suite | `cd frontend && npm run test -- --run` | Unrun by release automation; record local results before merging |\n| Release regression tests | `node --test .github/scripts/publish-releases.test.cjs` | Inspect Release Automation Tests workflow |\n| CI | PR Validation workflow | Inspect actual check results separately |\n| Regression scenarios | Review component changes listed above | Unrun by release automation |\n\n## Checklist\n\n- [ ] Self-review completed\n- [ ] Both test suites pass locally\n- [ ] Required CI checks pass\n- [ ] Changelog and version changes reviewed",
+  "initial-version": "1.0.0-beta.1",
+  "versioning": "prerelease",
+  "prerelease": true,
+  "prerelease-type": "beta",
+  "make-latest": false,
+  "pull-request-title-pattern": "Release IPES v${version}",
+  "pull-request-header": "## Description\n\nThis PR into `main` prepares one IPES beta for testers. Review the shared version and changelog before merging. The merge publishes a single GitHub prerelease.\n\n```mermaid\nflowchart LR\n  main[Changes on main] --> Review[Review IPES beta]\n  Review --> Merge[Merge into main]\n  Merge --> Beta[Publish one beta tag and prerelease]\n```",
+  "pull-request-footer": "## Type of change\n\n- [x] This change requires a documentation update\n\n## How Has This Been Tested?\n\n| Check | Command or evidence | Status |\n| --- | --- | --- |\n| Backend suite | `cd backend && python manage.py test` | Record local results before merging |\n| Frontend suite | `cd frontend && npm run test -- --run` | Record local results before merging |\n| Release regression tests | `node --test .github/scripts/publish-releases.test.cjs` | Inspect Release Automation Tests workflow |\n| CI | PR Validation workflow | Inspect actual check results separately |\n| Regression scenarios | Review the beta changes listed above | Unrun by release automation |\n\n## Checklist\n\n- [ ] Self-review completed\n- [ ] Both test suites pass locally\n- [ ] Required CI checks pass\n- [ ] Changelog and version changes reviewed",
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Bug Fixes" },
@@ -23,20 +24,15 @@
     { "type": "revert", "section": "Reverts" }
   ],
   "packages": {
-    "frontend": {
-      "release-type": "node",
-      "component": "web",
-      "changelog-path": "CHANGELOG.md"
-    },
-    "backend": {
+    ".": {
       "release-type": "simple",
-      "component": "backend",
-      "changelog-path": "CHANGELOG.md"
-    },
-    "docs": {
-      "release-type": "simple",
-      "component": "docs",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "version-file": "version.txt",
+      "extra-files": [
+        { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "frontend/package-lock.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "frontend/package-lock.json", "jsonpath": "$.packages[''].version" }
+      ]
     }
   }
 }
