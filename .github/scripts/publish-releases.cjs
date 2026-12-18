@@ -19,12 +19,29 @@ function releaseNotes(changelog, version) {
   return notes;
 }
 
+function betaNumber(manifest) {
+  const version = manifest['.'];
+  const match = typeof version === 'string' && /^1\.0\.0-beta\.([1-9]\d*)$/.exec(version);
+  if (Object.keys(manifest).length !== 1 || !match || !Number.isSafeInteger(Number(match[1]))) {
+    throw new Error('Expected one IPES version in the form 1.0.0-beta.N');
+  }
+  return Number(match[1]);
+}
+
+async function findOrNull(request) {
+  try {
+    return (await request()).data;
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    return null;
+  }
+}
+
 async function publish({ github, context, core, read = readAtCommit }) {
   if (context.ref !== 'refs/heads/main') {
-    throw new Error('Production releases must run on main');
+    throw new Error('IPES releases must run on main');
   }
   const repo = context.repo;
-  const config = JSON.parse(read(context.sha, 'release-please-config.json'));
   const pending = await github.paginate(github.rest.issues.listForRepo, {
     ...repo, state: 'closed', labels: 'autorelease: pending', per_page: 100,
   });
@@ -32,53 +49,44 @@ async function publish({ github, context, core, read = readAtCommit }) {
   for (const issue of pending) {
     if (!issue.pull_request) continue;
     const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: issue.number });
-    // Accept old dev PRs during migration, and new release PRs into main.
-    const branch = pr.base.ref;
-    if (!pr.merged_at || !['dev', 'main'].includes(branch) ||
+    if (!pr.merged_at || pr.base.ref !== 'main' ||
         pr.head.repo?.full_name !== `${repo.owner}/${repo.repo}` ||
-        !(pr.head.ref === `release-please--branches--${branch}` ||
-          pr.head.ref.startsWith(`release-please--branches--${branch}--components--`))) continue;
+        pr.head.ref !== 'release-please--branches--main') continue;
 
     const sha = pr.merge_commit_sha;
-    // Comparing release commit...main proves the release commit is in production.
+    // Publish the reviewed commit even when main has moved ahead.
     const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
       ...repo, basehead: `${sha}...${context.sha}`,
     });
     if (!['ahead', 'identical'].includes(comparison.status)) {
-      core.info(`Release PR #${issue.number} is waiting for promotion to main`);
+      core.info(`Release PR #${issue.number} is outside this main revision`);
       continue;
     }
 
     const before = JSON.parse(read(`${sha}^1`, MANIFEST));
     const after = JSON.parse(read(sha, MANIFEST));
-    const releases = [];
-    // Prepare every entry before writing anything to GitHub.
-    for (const [path, pkg] of Object.entries(config.packages)) {
-      const version = after[path];
-      if (version === before[path]) continue;
-      if (!/^\d+\.\d+\.\d+$/.test(version)) {
-        throw new Error(`Invalid release version for ${path}: ${version}`);
-      }
-      releases.push({
-        tag: `${pkg.component}-v${version}`,
-        name: `${pkg.component}: v${version}`,
-        notes: releaseNotes(read(sha, `${path}/${pkg['changelog-path'] || 'CHANGELOG.md'}`), version),
-      });
+    // The manifest is empty until the first unified beta. Reject stable or skipped versions.
+    const previous = Object.keys(before).length ? betaNumber(before) : 0;
+    if (betaNumber(after) !== previous + 1) {
+      throw new Error(`Expected beta.${previous + 1} in release PR #${issue.number}`);
     }
-    if (releases.length === 0) throw new Error(`Release PR #${issue.number} has no version changes`);
+    const version = after['.'];
+    const tag = `v${version}`;
+    const notes = releaseNotes(read(sha, 'CHANGELOG.md'), version);
 
-    for (const release of releases) {
-      try {
-        await github.rest.repos.getReleaseByTag({ ...repo, tag: release.tag });
-        core.info(`Release ${release.tag} already exists`);
-      } catch (error) {
-        if (error.status !== 404) throw error;
-        await github.rest.repos.createRelease({
-          ...repo, tag_name: release.tag, target_commitish: sha,
-          name: release.name, body: release.notes, make_latest: 'false',
-        });
-        core.info(`Published ${release.tag}`);
-      }
+    // GitHub ignores target_commitish when the tag already exists.
+    const ref = await findOrNull(() => github.rest.git.getRef({ ...repo, ref: `tags/${tag}` }));
+    if (ref && ref.object.sha !== sha) throw new Error(`${tag} does not point to ${sha}`);
+    const existing = await findOrNull(() => github.rest.repos.getReleaseByTag({ ...repo, tag }));
+    if (existing) {
+      if (!ref || existing.draft || !existing.prerelease) throw new Error(`Unexpected release for ${tag}`);
+      core.info(`Prerelease ${tag} already exists`);
+    } else {
+      await github.rest.repos.createRelease({
+        ...repo, tag_name: tag, target_commitish: sha,
+        name: `IPES ${tag}`, body: notes, prerelease: true, make_latest: 'false',
+      });
+      core.info(`Published ${tag}`);
     }
 
     // Keep pending on failures so a rerun can finish publishing without duplicates.
@@ -89,3 +97,4 @@ async function publish({ github, context, core, read = readAtCommit }) {
 
 module.exports = publish;
 module.exports.releaseNotes = releaseNotes;
+module.exports.betaNumber = betaNumber;

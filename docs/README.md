@@ -18,7 +18,7 @@ Use the links below to navigate the guides:
 *   [Testing Guide](TESTING.md): Run instructions for Django and Vitest unit testing suites.
 *   [Dependency Audit](DEPENDENCIES.md): Dependency cleanup, validation repairs, Mantine migration, and verification results.
 *   [Contributing Guide](CONTRIBUTING.md): Git branching policies and Conventional Commit standards.
-*   [Component Releases](RELEASING.md): Release Please setup, independent web/backend/docs versions, and publication workflow.
+*   [IPES beta releases](RELEASING.md) covers the shared version, changelog, and publication workflow.
 
 ### System Architecture & Design
 *   [Entity Relationship Diagram (ERD)](architecture/ERD.md): Visual mapping of database tables and relationships.
