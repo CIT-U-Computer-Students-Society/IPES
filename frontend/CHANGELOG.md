@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.3.1](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.3.0...web-v4.3.1) (2026-12-18)
+
+
+### Build and Dependencies
+
+* **deps-dev:** bump @vitest/coverage-v8 from 5.1.0 to 5.1.2 in /frontend ([92f90b5](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/92f90b55dcce1f1b9fd1ab3ef165284da93c2d85))
+* **deps-dev:** bump @vitest/coverage-v8 in /frontend ([0b8a15b](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/0b8a15be742f0497ea75f8bd7577e0224fe9c0cc))
+* **deps:** bump @tanstack/react-query from 5.105.3 to 5.108.7 in /frontend ([cb48e53](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/cb48e535b15a7c12f8181233900b943f66659d1c))
+* **deps:** bump @tanstack/react-query in /frontend ([ff7aa0f](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/ff7aa0f53c08550c74201b698b8165b2753d889b))
+* **deps:** bump react-hook-form from 7.91.0 to 7.93.0 in /frontend ([3fc1bfb](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/3fc1bfb217f48f455c0ad1d080985d64f780b118))
+* **deps:** bump react-hook-form from 7.91.0 to 7.93.0 in /frontend ([024c3cf](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/024c3cf4826ad2d40eda7caaaae33d9ccbaff4cf))
+* **deps:** bump tailwind-merge from 3.7.0 to 3.7.3 in /frontend ([506012e](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/506012e6c57be99df576fa0e16654e65ac1a801a))
+* **deps:** bump tailwind-merge from 3.7.0 to 3.7.3 in /frontend ([c3d5a4e](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c3d5a4ea65b827352134b6dc4ff326dd15288c73))
+
 ## [4.3.0](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/web-v4.2.2...web-v4.3.0) (2026-12-15)
 
 
