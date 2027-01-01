@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.0-beta.3](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2027-01-01)
+
+
+### Build and Dependencies
+
+* **deps-dev:** bump @axe-core/playwright from 4.11.0 to 4.14.1 in /frontend ([b65133b](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/b65133b95c4f3cedafcff892e6242fd18866d43c))
+* **deps-dev:** bump @axe-core/playwright in /frontend ([2c753ee](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/2c753ee4724a7e64beff052145793b9f20b9b6bd))
+* **deps-dev:** bump coverage from 7.18.0 to 7.18.1 in /backend ([5ae86c3](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/5ae86c3def1bf2896f0390972655a5f25061fb09))
+* **deps-dev:** bump coverage from 7.18.0 to 7.18.1 in /backend ([534b5ca](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/534b5ca9719bb11a6f6ba2bb2c98e0d2203cc149))
+* **deps-dev:** bump globals from 15.15.0 to 17.15.1 in /frontend ([eb299b2](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/eb299b22fe5329d37dd75986a2400481ac645240))
+* **deps-dev:** bump globals from 15.15.0 to 17.15.1 in /frontend ([4bc1be0](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/4bc1be0268b873fe8381f39daea7ac8c8e9c8318))
+* **deps:** bump @astrojs/starlight from 0.42.8 to 0.43.4 in /website ([93ca76a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/93ca76ad96d9393875b5dbba08544be529d2eb1f))
+* **deps:** bump @astrojs/starlight from 0.42.8 to 0.43.4 in /website ([87a68a3](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/87a68a3a9d4bb91ae0ce6cb7dc62a80fa842c84f))
+* **deps:** bump @tailwindcss/vite from 4.3.3 to 4.3.5 in /website ([c514e04](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c514e0402557fd4193118a936e4432e3e8c5047a))
+* **deps:** bump @tailwindcss/vite from 4.3.3 to 4.3.5 in /website ([d6bc993](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/d6bc993cf4e14918838cfd4baaaa0355033de56a))
+* **deps:** bump @tanstack/react-query from 5.108.7 to 5.109.0 in /frontend ([c4d7a5a](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/c4d7a5a20c90b53f786f7c6923ab9d53c82b96cd))
+* **deps:** bump @tanstack/react-query in /frontend ([e3c1b84](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/e3c1b843c64d16ea29e1717cef1391686b4fe83d))
+* **deps:** bump js-yaml from 4.3.2 to 4.3.3 in /website ([a6d723e](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/a6d723e4f5390938e160d688e014d0994000e85f))
+* **deps:** bump lucide-react from 1.92.0 to 1.96.0 in /website ([e7dbab1](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/e7dbab1f1ba470900f531ca6652dcf9365c80201))
+* **deps:** bump lucide-react from 1.92.0 to 1.96.0 in /website ([071338f](https://github.com/CIT-U-Computer-Students-Society/IPES/commit/071338f46e142ae1ea962dbabe0bfef39607dc5b))
+
 ## [1.0.0-beta.2](https://github.com/CIT-U-Computer-Students-Society/IPES/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2027-01-01)
 
 
